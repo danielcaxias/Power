@@ -29,6 +29,21 @@ O Power será desenvolvido como uma aplicação web responsiva e instalável (PW
 - [Modelo de dados](DATA_MODEL.md)
 - [Roadmap](ROADMAP.md)
 
-## Estado atual
+## Estado atual — versão 0.1.0
 
-Projeto em planejamento técnico. Nenhuma funcionalidade do aplicativo foi implementada ainda.
+Já existe uma primeira versão funcional local com:
+- Interface responsiva e navegação por áreas.
+- Cadastro de rotinas e registro de sessões de musculação.
+- Biblioteca inicial de exercícios.
+- Registro de cardio, protocolos HIIT e mobilidade.
+- Registro de peso e medidas corporais.
+- Histórico, indicadores básicos e tema claro/escuro.
+- Persistência local em IndexedDB.
+- Exportação e restauração de backup JSON versionado.
+- PWA inicial e pipeline de testes/build no GitHub Actions.
+
+Ainda não estão implementados: sincronização Firebase, fotos de progresso, temporizador guiado de descanso/HIIT, sugestões automáticas do treino anterior, edição detalhada de séries e gráficos avançados. Consulte o roadmap antes de considerar essas áreas concluídas.
+
+## Desenvolvimento
+
+Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para executar o projeto localmente. A configuração do Firebase está documentada em [FIREBASE_SETUP.md](FIREBASE_SETUP.md) e não é necessária para usar o armazenamento local.
