@@ -42,6 +42,7 @@
           <form id="workout-form" class="form-grid">
             <label>Nome do treino<input name="name" maxlength="80" placeholder="Ex.: Upper A" required></label>
             <label>Data e hora<input name="date" type="datetime-local" required></label>
+            <label>Duração (min)<input name="durationMin" type="number" min="1" max="600" placeholder="Opcional"></label>
             <label class="full">Observação<textarea name="notes" rows="2" maxlength="1000" placeholder="Opcional"></textarea></label>
             <div class="full"><div class="section-heading"><h3>Exercícios e séries</h3><button type="button" class="secondary-button" id="add-set-exercise">＋ Exercício</button></div><div id="workout-exercises"></div></div>
             <button class="primary-button full" type="submit">Salvar treino</button>
@@ -79,7 +80,7 @@
 
       <section class="view" id="view-historico">
         <div class="page-heading"><p class="eyebrow">SEU CAMINHO</p><h1>Histórico</h1><p class="muted">Todos os registros em ordem cronológica.</p></div>
-        <div class="panel"><div class="section-heading"><h2>Atividades</h2><select id="history-filter" class="compact-select"><option value="all">Tudo</option><option value="workout">Treinos</option><option value="cardio">Cardio</option><option value="mobility">Mobilidade</option></select></div><div id="history-list" class="stack-list empty-state">Ainda não há atividades.</div></div>
+        <div class="panel"><div class="section-heading"><h2>Atividades</h2><div class="button-row"><select id="history-filter" class="compact-select"><option value="all">Tudo</option><option value="workout">Treinos</option><option value="cardio">Cardio</option><option value="mobility">Mobilidade</option></select><select id="history-period" class="compact-select"><option value="all">Todo o período</option><option value="30">1 mês</option><option value="90">3 meses</option><option value="365">1 ano</option></select></div></div><div id="history-list" class="stack-list empty-state">Ainda não há atividades.</div></div>
       </section>
 
       <section class="view" id="view-estatisticas">
