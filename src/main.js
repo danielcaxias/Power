@@ -39,12 +39,43 @@ function applyTheme(value = localStorage.getItem('power-theme') || 'dark') {
   const meta = $('meta[name="theme-color"]'); if (meta) meta.content = theme === 'light' ? '#f5f6f2' : '#111827';
 }
 
-function exerciseRowHtml(selectedId = EXERCISES[0].id) {
-  const options = EXERCISES.map(ex => '<option value="' + safe(ex.id) + '"' + (ex.id === selectedId ? ' selected' : '') + '>' + safe(ex.name) + ' · ' + safe(ex.muscle) + '</option>').join('');
-  return '<div class="exercise-entry"><select class="entry-exercise" aria-label="Exercício">' + options + '</select><input class="entry-sets" type="number" min="1" max="20" value="3" aria-label="Séries" title="Séries"><input class="entry-reps" type="number" min="1" max="100" value="10" aria-label="Repetições" title="Repetições"><input class="entry-load" type="number" min="0" max="1000" step="0.5" placeholder="kg" aria-label="Carga em kg"><button type="button" class="remove-entry" aria-label="Remover exercício">×</button></div>';
+function setRowsHtml(sets = []) {
+  const count=Math.max(1,Math.min(20,sets.length||3));
+  return Array.from({length:count},(_,index)=>{
+    const reps=sets[index]?.reps ?? 10, load=sets[index]?.loadKg ?? '';
+    return '<div class="set-row"><span>S'+(index+1)+'</span><input class="set-reps" type="number" min="0" max="1000" value="'+safe(reps)+'" aria-label="Repetições da série '+(index+1)+'"><input class="set-load" type="number" min="0" max="1000" step="0.5" value="'+safe(load)+'" placeholder="kg" aria-label="Carga da série '+(index+1)+'"></div>';
+  }).join('');
 }
-function appendWorkoutExercise(exerciseId = EXERCISES[0].id) {
-  $('#workout-exercises').insertAdjacentHTML('beforeend', exerciseRowHtml(exerciseId));
+function exerciseRowHtml(selectedId = EXERCISES[0].id, sets = []) {
+  const options = EXERCISES.map(ex => '<option value="' + safe(ex.id) + '"' + (ex.id === selectedId ? ' selected' : '') + '>' + safe(ex.name) + ' · ' + safe(ex.muscle) + '</option>').join('');
+  const count=sets.length||3;
+  return '<div class="exercise-entry"><div class="exercise-top"><select class="entry-exercise" aria-label="Exercício">' + options + '</select><input class="entry-sets" type="number" min="1" max="20" value="'+count+'" aria-label="Número de séries" title="Séries"><button type="button" class="remove-entry" aria-label="Remover exercício">×</button></div><div class="set-inputs">'+setRowsHtml(sets)+'</div><small class="previous-hint muted"></small></div>';
+}
+function appendWorkoutExercise(exerciseId = EXERCISES[0].id, sets = []) {
+  $('#workout-exercises').insertAdjacentHTML('beforeend', exerciseRowHtml(exerciseId,sets));
+  const row=$('#workout-exercises').lastElementChild;
+  if(!sets.length)suggestPreviousPerformance(row);
+}
+function updateSetCount(row) {
+  const current=[...row.querySelectorAll('.set-row')].map(item=>({reps:Number(item.querySelector('.set-reps').value),loadKg:num(item.querySelector('.set-load').value)??0}));
+  const count=Math.max(1,Math.min(20,Number(row.querySelector('.entry-sets').value)||1));
+  row.querySelector('.entry-sets').value=count;
+  row.querySelector('.set-inputs').innerHTML=setRowsHtml(Array.from({length:count},(_,i)=>current[i]||{reps:10,loadKg:''}));
+}
+async function suggestPreviousPerformance(row) {
+  const exerciseId=row.querySelector('.entry-exercise').value;
+  const workouts=(await getAll('workouts')).sort((a,b)=>b.date.localeCompare(a.date));
+  for(const workout of workouts) {
+    const previous=(workout.exercises||[]).find(item=>item.exerciseId===exerciseId);
+    if(previous?.sets?.length) {
+      const sets=previous.sets.slice(0,20);
+      row.querySelector('.entry-sets').value=sets.length;
+      row.querySelector('.set-inputs').innerHTML=setRowsHtml(sets);
+      row.querySelector('.previous-hint').textContent='Sugestão da sessão anterior ('+new Date(workout.date).toLocaleDateString('pt-BR')+'). Ajuste livremente.';
+      return;
+    }
+  }
+  row.querySelector('.previous-hint').textContent='Sem registro anterior deste exercício.';
 }
 function renderExerciseOptions() {
   $('#workout-exercises').innerHTML = '';
@@ -52,6 +83,12 @@ function renderExerciseOptions() {
   $('#routine-exercises').innerHTML = EXERCISES.map(ex => '<option value="' + safe(ex.id) + '">' + safe(ex.name) + ' · ' + safe(ex.muscle) + '</option>').join('');
   $('#add-set-exercise').addEventListener('click', () => appendWorkoutExercise());
   $('#workout-exercises').addEventListener('click', event => { if (event.target.matches('.remove-entry')) event.target.closest('.exercise-entry').remove(); });
+  $('#workout-exercises').addEventListener('change', event => {
+    const row=event.target.closest('.exercise-entry');
+    if(!row)return;
+    if(event.target.matches('.entry-sets'))updateSetCount(row);
+    if(event.target.matches('.entry-exercise'))suggestPreviousPerformance(row);
+  });
 }
 $('#workout-form [name="date"]').value = localDateTime();
 $('#cardio-form [name="date"]').value = localDateTime();
@@ -70,7 +107,7 @@ $('#workout-form').addEventListener('submit', async event => {
   event.preventDefault(); const form = event.currentTarget, data = formData(form);
   const entries = $$('.exercise-entry').map(row => {
     const ex = EXERCISES.find(item => item.id === row.querySelector('.entry-exercise').value);
-    return { exerciseId:ex.id, name:ex.name, muscle:ex.muscle, sets:Array.from({length:Number(row.querySelector('.entry-sets').value)}, () => ({ reps:Number(row.querySelector('.entry-reps').value), loadKg:num(row.querySelector('.entry-load').value) || 0 })) };
+    return { exerciseId:ex.id, name:ex.name, muscle:ex.muscle, sets:[...row.querySelectorAll('.set-row')].map(set=>({reps:Number(set.querySelector('.set-reps').value),loadKg:num(set.querySelector('.set-load').value)??0})) };
   });
   if (!entries.length) { toast('Adicione pelo menos um exercício.'); return; }
   await save('workouts', { id:uid(), name:data.name.trim(), date:new Date(data.date).toISOString(), notes:data.notes.trim(), exercises:entries, durationMin:num(data.durationMin), createdAt:new Date().toISOString() });
