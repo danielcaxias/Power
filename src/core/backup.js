@@ -72,13 +72,15 @@ function validateRecord(store, record) {
   }
 }
 export async function createBackup() {
-  return {
+  const payload = {
     format: BACKUP_FORMAT,
     schemaVersion: BACKUP_VERSION,
     appVersion: '0.1.0',
     exportedAt: new Date().toISOString(),
     data: await readAllData()
   };
+  validateBackup(payload);
+  return payload;
 }
 export async function restoreBackup(payload) {
   validateBackup(payload);
