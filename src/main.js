@@ -22,11 +22,11 @@ function setSaved() { $('#save-status').textContent = 'Salvo neste aparelho'; }
 async function all() { const stores = ['routines','workouts','cardio','mobility','measurements','hiit']; const pairs = await Promise.all(stores.map(async s => [s, await getAll(s)])); return Object.fromEntries(pairs); }
 async function save(store, record) { await put(store, record); setSaved(); await renderAll(); }
 function showView(view) {
-  $('.view').forEach(section => section.classList.toggle('active', section.id === 'view-' + view));
-  $('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+  $$('.view').forEach(section => section.classList.toggle('active', section.id === 'view-' + view));
+  $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
   window.location.hash = view;
 }
-$('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+$$('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
 $$('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
 $$('[data-close]').forEach(button => button.addEventListener('click', () => $('#' + button.dataset.close).close()));
 $('#theme-toggle').addEventListener('click', () => {
