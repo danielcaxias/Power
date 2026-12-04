@@ -33,7 +33,7 @@ O Power será desenvolvido como uma aplicação web responsiva e instalável (PW
 
 Já existe uma primeira versão funcional local com:
 - Interface responsiva e navegação por áreas.
-- Cadastro de rotinas com seleção de exercícios, registro de sessões de musculação e timer de descanso.
+- Cadastro de rotinas com seleção de exercícios, registro de sessões de musculação com séries individualizadas, sugestões do treino anterior e timer de descanso.
 - Biblioteca inicial de exercícios.
 - Registro de cardio, protocolos HIIT com temporizador guiado, sugestão editável de velocidade e mobilidade.
 - Registro de peso e medidas corporais.
