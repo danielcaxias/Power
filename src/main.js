@@ -3,6 +3,7 @@ import { getAll, put, remove } from './core/db.js';
 import { createBackup, downloadBackup, readBackupFile, restoreBackup } from './core/backup.js';
 import { workoutVolume, averageSpeed, filterByPeriod, muscleVolume } from './domain/metrics.js';
 import { EXERCISES, MOBILITY_STARTER } from './data/exercises.js';
+import { createCountdown } from './features/countdown.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -10,6 +11,7 @@ const uid = () => crypto.randomUUID();
 const localDateTime = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
 const dateInput = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 let toastTimer;
+const restCountdown = createCountdown({ onTick: seconds => { $('#rest-display').textContent = String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0'); }, onComplete: () => toast('Descanso concluído. Próxima série!') });
 function toast(message) { const node = $('#toast'); node.textContent = message; node.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('show'), 2800); }
 function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
 function num(value) { return value === '' || value == null ? null : Number(value); }
@@ -64,6 +66,9 @@ $('#workout-form').addEventListener('submit', async event => {
   await save('workouts', { id:uid(), name:data.name.trim(), date:new Date(data.date).toISOString(), notes:data.notes.trim(), exercises:entries, durationMin:num(data.durationMin), createdAt:new Date().toISOString() });
   form.reset(); form.querySelector('[name="date"]').value = localDateTime(); $('#workout-exercises').innerHTML = ''; $('#add-set-exercise').click(); toast('Treino salvo.');
 });
+$('#rest-start').addEventListener('click', () => restCountdown.start(Number($('#rest-duration').value)));
+$('#rest-reset').addEventListener('click', () => restCountdown.stop());
+$('#rest-duration').addEventListener('change', () => { restCountdown.stop(); const seconds=Number($('#rest-duration').value); $('#rest-display').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'); });
 $('#exercise-search').addEventListener('input', renderExerciseLibrary);
 function renderExerciseLibrary() {
   const q = ($('#exercise-search').value || '').toLocaleLowerCase('pt-BR');
