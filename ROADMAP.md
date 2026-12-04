@@ -17,11 +17,11 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 - [x] Layout mobile-first e navegação.
 - [x] Tema escuro e claro.
 - [x] Biblioteca inicial de exercícios e categorias.
-- [x] Criar rotinas (edição ainda pendente).
+- [x] Criar rotinas com seleção de exercícios (edição ainda pendente).
 - [x] Registrar sessão de treino (fluxo de início/finalização cronometrado ainda pendente).
 - [x] Registrar séries, repetições e carga externa (campos específicos de peso corporal/assistência pendentes).
 - [ ] Sugerir valores da sessão anterior sem preencher de forma intrusiva.
-- [ ] Cronômetro de descanso.
+- [x] Cronômetro de descanso.
 - [x] Persistência local em IndexedDB.
 
 **Concluído quando:** o usuário consegue montar uma rotina, executar um treino, fechar/reabrir o app e encontrar os dados intactos.
@@ -39,7 +39,7 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 ## Etapa 3 — Cardio, HIIT e mobilidade
 
 - [x] Registro de duração, distância e velocidade.
-- [ ] Cálculos auxiliares apresentados como sugestões editáveis.
+- [x] Sugestão editável de velocidade média a partir de distância e duração.
 - [x] Cadastro de protocolos HIIT (temporizador de intervalos pendente).
 - [x] Biblioteca inicial de mobilidade e alongamento.
 - [ ] Observações opcionais por sessão.
