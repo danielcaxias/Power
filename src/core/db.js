@@ -1,6 +1,6 @@
 const DB_NAME = 'power-local';
-const DB_VERSION = 1;
-export const STORES = ['routines', 'workouts', 'cardio', 'mobility', 'measurements', 'hiit', 'preferences'];
+const DB_VERSION = 2;
+export const STORES = ['routines', 'workouts', 'cardio', 'mobility', 'measurements', 'hiit', 'preferences', 'photos'];
 let dbPromise;
 
 function openDatabase() {
