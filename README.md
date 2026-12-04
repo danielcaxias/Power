@@ -4,4 +4,4 @@ Aplicativo para acompanhar treinos, cardio, HIIT, mobilidade e evolução corpor
 
 ## Acessar
 
-**O aplicativo ainda não está publicado na web.** O link de acesso será incluído aqui quando a publicação estiver configurada.
+[**Abrir o Power**](https://danielcaxias.github.io/Power/)
