@@ -1,7 +1,7 @@
 import { STORES, readAllData, replaceAllData } from './db.js';
 export const BACKUP_FORMAT = 'power-backup';
 export const BACKUP_VERSION = 1;
-const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+const MAX_BACKUP_BYTES = 100 * 1024 * 1024;
 
 export function validateBackup(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Arquivo não reconhecido como backup do Power.');
@@ -9,7 +9,7 @@ export function validateBackup(payload) {
   if (payload.schemaVersion !== BACKUP_VERSION) throw new Error('Versão de backup não compatível. Não alteramos seus dados.');
   if (!payload.data || typeof payload.data !== 'object') throw new Error('O backup não contém dados.');
   for (const store of STORES) {
-    const records = payload.data[store];
+    const records = payload.data[store] ?? (store === 'photos' || store === 'preferences' ? [] : undefined);
     if (!Array.isArray(records)) throw new Error('Coleção ausente ou inválida: ' + store);
     if (records.length > 50000) throw new Error('O backup contém registros demais em ' + store + '.');
     const ids = new Set();
@@ -17,7 +17,7 @@ export function validateBackup(payload) {
       if (!record || typeof record !== 'object' || Array.isArray(record) || typeof record.id !== 'string' || !record.id.trim() || record.id.length > 128) throw new Error('Registro com identificador inválido em ' + store + '.');
       if (ids.has(record.id)) throw new Error('ID duplicado em ' + store + ': ' + record.id);
       ids.add(record.id);
-      if (JSON.stringify(record).length > 1000000) throw new Error('Um registro excede o tamanho permitido.');
+      if (JSON.stringify(record).length > 12000000) throw new Error('Um registro excede o tamanho permitido.');
       validateRecord(store, record);
     }
   }
@@ -64,6 +64,10 @@ function validateRecord(store, record) {
     validDate(record.date, 'medidas');
     for (const [key, min, max] of [['weightKg',1,500],['heightCm',50,260],['bodyFatPct',1,75],['chestCm',1,250],['waistCm',1,250],['hipCm',1,250],['armCm',1,100]]) finiteRange(record[key], min, max, key, true);
   }
+  if (store === 'photos') {
+    if (typeof record.dataUrl !== 'string' || !record.dataUrl.startsWith('data:image/')) throw new Error('Imagem inválida no backup.');
+    if (record.dataUrl.length > 11000000) throw new Error('Imagem grande demais no backup.');
+  }
   if (store === 'hiit') {
     if (typeof record.name !== 'string' || !record.name.trim()) throw new Error('Nome do protocolo HIIT inválido.');
     finiteRange(record.rounds, 1, 100, 'Repetições do HIIT');
@@ -75,7 +79,7 @@ export async function createBackup() {
   const payload = {
     format: BACKUP_FORMAT,
     schemaVersion: BACKUP_VERSION,
-    appVersion: '0.1.0',
+    appVersion: '0.2.0',
     exportedAt: new Date().toISOString(),
     data: await readAllData()
   };
@@ -84,7 +88,9 @@ export async function createBackup() {
 }
 export async function restoreBackup(payload) {
   validateBackup(payload);
-  await replaceAllData(payload.data);
+  const normalized = { ...payload.data };
+  for (const store of STORES) if (!Array.isArray(normalized[store])) normalized[store] = [];
+  await replaceAllData(normalized);
 }
 export function downloadBackup(payload) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
