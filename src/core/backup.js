@@ -91,7 +91,7 @@ export function downloadBackup(payload) {
   link.href = url;
   link.download = 'power-backup-' + new Date().toISOString().slice(0, 10) + '.json';
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export async function readBackupFile(file) {
   if (!file || file.size > MAX_BACKUP_BYTES) throw new Error('Arquivo ausente ou maior que 20 MB.');
