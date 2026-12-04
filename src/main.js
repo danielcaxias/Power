@@ -204,8 +204,8 @@ $('#import-backup').addEventListener('change', async event => {
   finally { event.target.value=''; }
 });
 $('#theme-select').addEventListener('change', event=>{localStorage.setItem('power-theme',event.target.value);applyTheme(event.target.value);});
-window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if($('#view-'+view).length)showView(view);});
-if (location.hash && $('#view-'+location.hash.slice(1)).length) showView(location.hash.slice(1));
+window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(document.getElementById('view-'+view))showView(view);});
+if (location.hash && document.getElementById('view-'+location.hash.slice(1))) showView(location.hash.slice(1));
 $('#theme-select').value = localStorage.getItem('power-theme') || 'dark';
 if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA indisponível:',error)));
 applyTheme(); renderAll().catch(error=>{console.error(error);toast('Não foi possível abrir os dados locais.');});
