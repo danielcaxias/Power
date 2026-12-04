@@ -121,7 +121,13 @@ $('#exercise-search').addEventListener('input', renderExerciseLibrary);
 function renderExerciseLibrary() {
   const q = ($('#exercise-search').value || '').toLocaleLowerCase('pt-BR');
   const list = EXERCISES.filter(ex => (ex.name + ' ' + ex.muscle + ' ' + ex.equipment).toLocaleLowerCase('pt-BR').includes(q));
-  $('#exercise-library').innerHTML = list.map(ex => '<article class="exercise-card"><strong>' + safe(ex.name) + '</strong><span>' + safe(ex.muscle) + '</span><small>' + safe(ex.equipment) + '</small></article>').join('') || '<p class="empty-state">Nenhum exercício encontrado.</p>';
+  const groups = new Map();
+  list.forEach(ex => { if (!groups.has(ex.muscle)) groups.set(ex.muscle, []); groups.get(ex.muscle).push(ex); });
+  $('#exercise-library').innerHTML = [...groups.entries()].map(([muscle, exercises]) =>
+    '<section class="exercise-group"><div class="exercise-group-heading"><h3>' + safe(muscle) + '</h3><small>' + exercises.length + ' exercícios</small></div><div class="exercise-grid">' +
+    exercises.map(ex => '<article class="exercise-card"><strong>' + safe(ex.name) + '</strong><span>' + safe(ex.equipment) + '</span></article>').join('') +
+    '</div></section>'
+  ).join('') || '<p class="empty-state">Nenhum exercício encontrado.</p>';
 }
 function updateSpeedSuggestion() {
   const distance=num($('#cardio-form [name="distanceKm"]').value);
