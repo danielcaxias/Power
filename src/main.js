@@ -18,17 +18,11 @@ function setSaved() { $('#save-status').textContent = 'Salvo neste aparelho'; }
 async function all() { const stores = ['routines','workouts','cardio','mobility','measurements','hiit']; const pairs = await Promise.all(stores.map(async s => [s, await getAll(s)])); return Object.fromEntries(pairs); }
 async function save(store, record) { await put(store, record); setSaved(); await renderAll(); }
 function showView(view) {
-  const map = {mais:'configuracoes'};
-  const target = map[view] || view;
-  $$('.view').forEach(section => section.classList.toggle('active', section.id === 'view-' + target));
-  $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
-  if (view === 'mais') toast('Escolha uma seção no menu Mais.');
-  window.location.hash = target;
+  $('.view').forEach(section => section.classList.toggle('active', section.id === 'view-' + view));
+  $('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+  window.location.hash = view;
 }
-$$('[data-view]').forEach(button => button.addEventListener('click', () => {
-  if (button.dataset.view === 'mais') { showView('configuracoes'); return; }
-  showView(button.dataset.view);
-}));
+$('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
 $$('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
 $$('[data-close]').forEach(button => button.addEventListener('click', () => $('#' + button.dataset.close).close()));
 $('#theme-toggle').addEventListener('click', () => {
@@ -68,7 +62,7 @@ $('#workout-form').addEventListener('submit', async event => {
   });
   if (!entries.length) { toast('Adicione pelo menos um exercício.'); return; }
   await save('workouts', { id:uid(), name:data.name.trim(), date:new Date(data.date).toISOString(), notes:data.notes.trim(), exercises:entries, durationMin:null, createdAt:new Date().toISOString() });
-  form.reset(); form.querySelector('[name="date"]').value = localDateTime(); $('#workout-exercises').innerHTML = ''; renderExerciseOptions(); toast('Treino salvo.');
+  form.reset(); form.querySelector('[name="date"]').value = localDateTime(); $('#workout-exercises').innerHTML = ''; $('#add-set-exercise').click(); toast('Treino salvo.');
 });
 $('#exercise-search').addEventListener('input', renderExerciseLibrary);
 function renderExerciseLibrary() {
@@ -92,8 +86,8 @@ $('#body-form').addEventListener('submit', async event => {
   await save('measurements',{id:uid(),date:new Date(d.date+'T12:00:00').toISOString(),...record,notes:d.notes.trim(),createdAt:new Date().toISOString()});
   event.currentTarget.reset(); event.currentTarget.querySelector('[name="date"]').value=dateInput(); toast('Medidas salvas.');
 });
-$('#history-filter').addEventListener('change', renderHistory);
-$('#stats-period').addEventListener('change', renderStats);
+$('#history-filter').addEventListener('change', () => renderAll());
+$('#stats-period').addEventListener('change', () => renderAll());
 async function renderAll() {
   const data=await all();
   renderDashboard(data); renderRoutines(data.routines); renderExerciseLibrary(); renderHiit(data.hiit); renderMobilityLibrary(); renderBody(data.measurements); renderHistory(data); renderStats(data); renderRecent(data);
@@ -101,7 +95,7 @@ async function renderAll() {
 function cardStat(value,label) { return '<div class="stat-card"><strong>' + safe(value) + '</strong><span>' + safe(label) + '</span></div>'; }
 function renderDashboard(data) {
   const workouts=data.workouts, cardio=data.cardio, minutes=workouts.reduce((s,x)=>s+(Number(x.durationMin)||0),0)+cardio.reduce((s,x)=>s+x.durationMin,0);
-  $('#dashboard-stats').innerHTML=cardStat(workouts.length,'treinos registrados')+cardStat(cardio.length,'cardios registrados')+cardStat(Math.round(minutes)+' min','tempo de cardio/treino');
+  $('#dashboard-stats').innerHTML=cardStat(workouts.length,'treinos registrados')+cardStat(cardio.length,'cardios registrados')+cardStat(Math.round(cardio.reduce((s,x)=>s+x.durationMin,0))+' min','tempo de cardio');
 }
 function renderRoutines(items) {
   $('#routine-list').classList.toggle('empty-state',!items.length);
@@ -153,6 +147,8 @@ $('#import-backup').addEventListener('change', async event => {
   finally { event.target.value=''; }
 });
 $('#theme-select').addEventListener('change', event=>{localStorage.setItem('power-theme',event.target.value);applyTheme(event.target.value);});
-window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if($$('#view-'+view).length)showView(view);});
+window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if($('#view-'+view).length)showView(view);});
+if (location.hash && $('#view-'+location.hash.slice(1)).length) showView(location.hash.slice(1));
+$('#theme-select').value = localStorage.getItem('power-theme') || 'dark';
 if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA indisponível:',error)));
 applyTheme(); renderAll().catch(error=>{console.error(error);toast('Não foi possível abrir os dados locais.');});
