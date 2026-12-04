@@ -42,7 +42,7 @@ Já existe uma primeira versão funcional local com:
 - Exportação e restauração de backup JSON versionado, além de CSV de atividades.
 - PWA inicial e pipeline de testes/build no GitHub Actions.
 
-Ainda não estão implementados: sincronização Firebase, fotos de progresso, sugestões automáticas do treino anterior, edição detalhada de séries e gráficos avançados. Consulte o roadmap antes de considerar essas áreas concluídas.
+Ainda não estão implementados: sincronização Firebase, fotos de progresso, edição de sessões já salvas e gráficos avançados. Consulte o roadmap antes de considerar essas áreas concluídas.
 
 ## Desenvolvimento
 
