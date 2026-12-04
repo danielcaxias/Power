@@ -1,4 +1,4 @@
-const CACHE = 'power-static-v2';
+const CACHE = 'power-static-v3';
 const CORE = ['./', './manifest.webmanifest', './icons/power.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
