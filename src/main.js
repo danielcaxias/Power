@@ -19,7 +19,7 @@ function formData(form) { return Object.fromEntries(new FormData(form).entries()
 function num(value) { return value === '' || value == null ? null : Number(value); }
 function safe(value='') { return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
 function setSaved() { $('#save-status').textContent = 'Salvo neste aparelho'; }
-async function all() { const stores = ['routines','workouts','cardio','mobility','measurements','hiit']; const pairs = await Promise.all(stores.map(async s => [s, await getAll(s)])); return Object.fromEntries(pairs); }
+async function all() { const stores = ['routines','workouts','cardio','mobility','measurements','hiit','photos']; const pairs = await Promise.all(stores.map(async s => [s, await getAll(s)])); return Object.fromEntries(pairs); }
 async function save(store, record) { await put(store, record); setSaved(); await renderAll(); }
 function showView(view) {
   $$('.view').forEach(section => { const isActive = section.id === 'view-' + view; section.hidden = !isActive; section.classList.toggle('active', isActive); });
@@ -42,8 +42,8 @@ function applyTheme(value = localStorage.getItem('power-theme') || 'dark') {
 function setRowsHtml(sets = []) {
   const count=Math.max(1,Math.min(20,sets.length||3));
   return Array.from({length:count},(_,index)=>{
-    const reps=sets[index]?.reps ?? 10, load=sets[index]?.loadKg ?? '';
-    return '<div class="set-row"><span>S'+(index+1)+'</span><input class="set-reps" type="number" min="0" max="1000" value="'+safe(reps)+'" aria-label="Repetições da série '+(index+1)+'"><input class="set-load" type="number" min="0" max="1000" step="0.5" value="'+safe(load)+'" placeholder="kg" aria-label="Carga da série '+(index+1)+'"></div>';
+    const reps=sets[index]?.reps ?? 10, load=sets[index]?.loadKg ?? '', bodyweight=sets[index]?.bodyweightKg ?? '';
+    return '<div class="set-row"><span>S'+(index+1)+'</span><input class="set-reps" type="number" min="0" max="1000" value="'+safe(reps)+'" aria-label="Repetições da série '+(index+1)+'"><input class="set-bodyweight" type="number" min="0" max="500" step="0.1" value="'+safe(bodyweight)+'" placeholder="peso" aria-label="Peso corporal em kg"><input class="set-load" type="number" min="0" max="1000" step="0.5" value="'+safe(load)+'" placeholder="+kg" aria-label="Carga adicional em kg"></div>';
   }).join('');
 }
 function exerciseRowHtml(selectedId = EXERCISES[0].id, sets = []) {
@@ -57,7 +57,7 @@ function appendWorkoutExercise(exerciseId = EXERCISES[0].id, sets = []) {
   if(!sets.length)suggestPreviousPerformance(row);
 }
 function updateSetCount(row) {
-  const current=[...row.querySelectorAll('.set-row')].map(item=>({reps:Number(item.querySelector('.set-reps').value),loadKg:num(item.querySelector('.set-load').value)}));
+  const current=[...row.querySelectorAll('.set-row')].map(item=>({reps:Number(item.querySelector('.set-reps').value),bodyweightKg:num(item.querySelector('.set-bodyweight').value),loadKg:num(item.querySelector('.set-load').value)}));
   const count=Math.max(1,Math.min(20,Number(row.querySelector('.entry-sets').value)||1));
   row.querySelector('.entry-sets').value=count;
   row.querySelector('.set-inputs').innerHTML=setRowsHtml(Array.from({length:count},(_,i)=>current[i]||{reps:10,loadKg:''}));
@@ -94,6 +94,8 @@ function renderExerciseOptions() {
 $('#workout-form [name="date"]').value = localDateTime();
 $('#cardio-form [name="date"]').value = localDateTime();
 $('#mobility-form [name="date"]').value = localDateTime();
+$('#photo-form [name="date"]').value = dateInput();
+$('#mobility-exercise').innerHTML = EXERCISES.filter(ex=>ex.muscle==='Mobilidade').map(ex=>'<option>'+safe(ex.name)+'</option>').join('');
 $('#body-form [name="date"]').value = dateInput();
 renderExerciseOptions();
 
@@ -108,7 +110,7 @@ $('#workout-form').addEventListener('submit', async event => {
   event.preventDefault(); const form = event.currentTarget, data = formData(form);
   const entries = $$('.exercise-entry').map(row => {
     const ex = EXERCISES.find(item => item.id === row.querySelector('.entry-exercise').value);
-    return { exerciseId:ex.id, name:ex.name, muscle:ex.muscle, sets:[...row.querySelectorAll('.set-row')].map(set=>({reps:Number(set.querySelector('.set-reps').value),loadKg:num(set.querySelector('.set-load').value)??0})) };
+    return { exerciseId:ex.id, name:ex.name, muscle:ex.muscle, sets:[...row.querySelectorAll('.set-row')].map(set=>({reps:Number(set.querySelector('.set-reps').value),bodyweightKg:num(set.querySelector('.set-bodyweight').value),loadKg:num(set.querySelector('.set-load').value)??0})) };
   });
   if (!entries.length) { toast('Adicione pelo menos um exercício.'); return; }
   await save('workouts', { id:uid(), name:data.name.trim(), date:new Date(data.date).toISOString(), notes:data.notes.trim(), exercises:entries, durationMin:num(data.durationMin), createdAt:new Date().toISOString() });
@@ -147,11 +149,11 @@ $('#cardio-form').addEventListener('submit', async event => {
   await save('cardio',{id:uid(),type:d.type,date:new Date(d.date).toISOString(),durationMin,distanceKm,speedKmh:num(d.speedKmh),notes:d.notes.trim(),createdAt:new Date().toISOString()});
   form.reset(); form.querySelector('[name="date"]').value=localDateTime(); updateSpeedSuggestion(); toast('Cardio registrado.');
 });
-$('#hiit-form').addEventListener('submit', async event => { event.preventDefault(); const d=formData(event.currentTarget); await save('hiit',{id:uid(),name:d.name.trim(),rounds:Number(d.rounds),workSeconds:Number(d.workSeconds),restSeconds:Number(d.restSeconds),createdAt:new Date().toISOString()}); event.currentTarget.reset(); toast('Protocolo salvo.'); });
+$('#hiit-form').addEventListener('submit', async event => { event.preventDefault(); const d=formData(event.currentTarget); await save('hiit',{id:uid(),name:d.name.trim(),rounds:Number(d.rounds),workLabel:d.workLabel.trim(),workSeconds:Number(d.workSeconds),restLabel:d.restLabel.trim(),restSeconds:Number(d.restSeconds),warmupSeconds:Number(d.warmupSeconds)||0,cooldownSeconds:Number(d.cooldownSeconds)||0,createdAt:new Date().toISOString()}); event.currentTarget.reset(); toast('Protocolo salvo.'); });
 $('#mobility-form').addEventListener('submit', async event => { event.preventDefault(); const d=formData(event.currentTarget); await save('mobility',{id:uid(),name:d.name.trim(),date:new Date(d.date).toISOString(),durationMin:Number(d.durationMin),notes:d.notes.trim(),createdAt:new Date().toISOString()}); event.currentTarget.reset(); event.currentTarget.querySelector('[name="date"]').value=localDateTime(); toast('Sessão registrada.'); });
 $('#body-form').addEventListener('submit', async event => {
   event.preventDefault(); const d=formData(event.currentTarget);
-  const fields=['weightKg','heightCm','bodyFatPct','chestCm','waistCm','hipCm','armCm'];
+  const fields=['weightKg','heightCm','bodyFatPct','chestCm','waistCm','hipCm','shoulderCm','armCm','forearmCm','thighCm','calfCm','neckCm'];
   const record=Object.fromEntries(fields.map(key=>[key,num(d[key])]));
   if (!fields.some(key=>record[key]!==null)) { toast('Preencha pelo menos uma medida.'); return; }
   await save('measurements',{id:uid(),date:new Date(d.date+'T12:00:00').toISOString(),...record,notes:d.notes.trim(),createdAt:new Date().toISOString()});
@@ -173,11 +175,11 @@ function renderRoutines(items) {
   $('#routine-list').classList.toggle('empty-state',!items.length);
   $('#routine-list').innerHTML=items.length?items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+safe(item.description||'Rotina pessoal')+' · '+(item.exerciseIds||[]).length+' exercícios</small></div><div class="button-row"><button class="secondary-button" data-use-routine="'+safe(item.id)+'">Usar</button><button class="danger-button" data-delete="routines" data-id="'+safe(item.id)+'">Excluir</button></div></article>').join(''):'Nenhuma rotina criada ainda.';
 }
-function renderHiit(items) { $('#hiit-list').innerHTML=items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+item.rounds+' voltas · '+item.workSeconds+'s trabalho / '+item.restSeconds+'s descanso</small></div><div class="button-row"><button class="secondary-button" data-run-hiit="'+safe(item.id)+'">Iniciar</button><button class="danger-button" data-delete="hiit" data-id="'+safe(item.id)+'">Excluir</button></div></article>').join('') || '<p class="empty-state">Nenhum protocolo salvo.</p>'; }
-function renderMobilityLibrary() { $('#mobility-library').innerHTML=MOBILITY_STARTER.map(name=>'<div class="list-row"><strong>'+safe(name)+'</strong><span class="muted small">Sugestão</span></div>').join(''); }
+function renderHiit(items) { $('#hiit-list').innerHTML=items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+item.rounds+' voltas · '+safe(item.workLabel||'Trabalho')+' '+item.workSeconds+'s / '+safe(item.restLabel||'Recuperação')+' '+item.restSeconds+'s'+(item.warmupSeconds?' · aquecimento '+item.warmupSeconds+'s':'')+(item.cooldownSeconds?' · desaquecimento '+item.cooldownSeconds+'s':'')+'</small></div><div class="button-row"><button class="secondary-button" data-run-hiit="'+safe(item.id)+'">Iniciar</button><button class="danger-button" data-delete="hiit" data-id="'+safe(item.id)+'">Excluir</button></div></article>').join('') || '<p class="empty-state">Nenhum protocolo salvo.</p>'; }
+function renderMobilityLibrary() { $('#mobility-library').innerHTML=EXERCISES.filter(ex=>ex.muscle==='Mobilidade').map(ex=>'<div class="list-row"><div><strong>'+safe(ex.name)+'</strong><small>Mobilidade e alongamento</small></div><button class="secondary-button" data-mobility="'+safe(ex.name)+'">Adicionar</button></div>').join(''); }
 function renderBody(items) {
   $('#body-history').classList.toggle('empty-state',!items.length);
-  $('#body-history').innerHTML=[...items].sort((a,b)=>b.date.localeCompare(a.date)).map(item=>'<article class="list-row"><div><strong>'+new Date(item.date).toLocaleDateString('pt-BR')+'</strong><small>'+['weightKg','bodyFatPct','chestCm','waistCm','hipCm','armCm'].filter(k=>item[k]!==null).map(k=>({weightKg:'Peso '+item[k]+' kg',bodyFatPct:'Gordura '+item[k]+'%',chestCm:'Peito '+item[k]+' cm',waistCm:'Cintura '+item[k]+' cm',hipCm:'Quadril '+item[k]+' cm',armCm:'Braço '+item[k]+' cm'}[k])).join(' · ')+'</small></div><button class="danger-button" data-delete="measurements" data-id="'+safe(item.id)+'">Excluir</button></article>').join('') || 'Nenhuma medida registrada.';
+  $('#body-history').innerHTML=[...items].sort((a,b)=>b.date.localeCompare(a.date)).map(item=>'<article class="list-row"><div><strong>'+new Date(item.date).toLocaleDateString('pt-BR')+'</strong><small>'+['weightKg','bodyFatPct','chestCm','waistCm','hipCm','shoulderCm','armCm','forearmCm','thighCm','calfCm','neckCm'].filter(k=>item[k]!==null).map(k=>({weightKg:'Peso '+item[k]+' kg',bodyFatPct:'Gordura '+item[k]+'%',chestCm:'Peito '+item[k]+' cm',waistCm:'Cintura '+item[k]+' cm',hipCm:'Quadril '+item[k]+' cm',armCm:'Braço '+item[k]+' cm'}[k])).join(' · ')+'</small></div><button class="danger-button" data-delete="measurements" data-id="'+safe(item.id)+'">Excluir</button></article>').join('') || 'Nenhuma medida registrada.';
 }
 function activityItems(data) {
   return [...data.workouts.map(x=>({...x,kind:'workout',label:'Treino',title:x.name,detail:(x.exercises||[]).length+' exercícios'})),...data.cardio.map(x=>({...x,kind:'cardio',label:'Cardio',title:x.type,detail:x.durationMin+' min'+(x.distanceKm?' · '+x.distanceKm+' km':'')})),...data.mobility.map(x=>({...x,kind:'mobility',label:'Mobilidade',title:x.name,detail:x.durationMin+' min'}))].sort((a,b)=>b.date.localeCompare(a.date));
