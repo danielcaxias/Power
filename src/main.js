@@ -11,6 +11,8 @@ const uid = () => crypto.randomUUID();
 const localDateTime = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
 const dateInput = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 let toastTimer;
+let activeHiit = null, hiitPhase = 'work', hiitRound = 1;
+const hiitCountdown = createCountdown({ onTick: seconds => { $('#hiit-display').textContent = String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0'); }, onComplete: advanceHiit });
 const restCountdown = createCountdown({ onTick: seconds => { $('#rest-display').textContent = String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0'); }, onComplete: () => toast('Descanso concluído. Próxima série!') });
 function toast(message) { const node = $('#toast'); node.textContent = message; node.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('show'), 2800); }
 function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
@@ -127,7 +129,7 @@ function renderRoutines(items) {
   $('#routine-list').classList.toggle('empty-state',!items.length);
   $('#routine-list').innerHTML=items.length?items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+safe(item.description||'Rotina pessoal')+' · '+(item.exerciseIds||[]).length+' exercícios</small></div><div class="button-row"><button class="secondary-button" data-use-routine="'+safe(item.id)+'">Usar</button><button class="danger-button" data-delete="routines" data-id="'+safe(item.id)+'">Excluir</button></div></article>').join(''):'Nenhuma rotina criada ainda.';
 }
-function renderHiit(items) { $('#hiit-list').innerHTML=items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+item.rounds+' voltas · '+item.workSeconds+'s trabalho / '+item.restSeconds+'s descanso</small></div><button class="danger-button" data-delete="hiit" data-id="'+safe(item.id)+'">Excluir</button></article>').join('') || '<p class="empty-state">Nenhum protocolo salvo.</p>'; }
+function renderHiit(items) { $('#hiit-list').innerHTML=items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+item.rounds+' voltas · '+item.workSeconds+'s trabalho / '+item.restSeconds+'s descanso</small></div><div class="button-row"><button class="secondary-button" data-run-hiit="'+safe(item.id)+'">Iniciar</button><button class="danger-button" data-delete="hiit" data-id="'+safe(item.id)+'">Excluir</button></div></article>').join('') || '<p class="empty-state">Nenhum protocolo salvo.</p>'; }
 function renderMobilityLibrary() { $('#mobility-library').innerHTML=MOBILITY_STARTER.map(name=>'<div class="list-row"><strong>'+safe(name)+'</strong><span class="muted small">Sugestão</span></div>').join(''); }
 function renderBody(items) {
   $('#body-history').classList.toggle('empty-state',!items.length);
@@ -157,7 +159,32 @@ function renderStats(data) {
   const types={}; cardio.forEach(x=>types[x.type]=(types[x.type]||0)+x.durationMin);
   $('#cardio-stats').innerHTML=Object.entries(types).map(([name,value])=>'<div class="bar-row"><span>'+safe(name)+'</span><div class="bar-track"><i style="width:'+Math.max(4,value/Math.max(1,...Object.values(types))*100)+'%"></i></div><b>'+value+' min</b></div>').join('')||'Registre cardio para visualizar seus dados.';
 }
+function startHiit(protocol) {
+  activeHiit=protocol; hiitPhase='work'; hiitRound=1;
+  $('#hiit-runner').classList.remove('hidden');
+  $('#hiit-runner').scrollIntoView({behavior:'smooth',block:'center'});
+  runHiitSegment();
+}
+function runHiitSegment() {
+  if (!activeHiit) return;
+  if (hiitRound > activeHiit.rounds) {
+    activeHiit=null; $('#hiit-phase').textContent='CONCLUÍDO'; $('#hiit-display').textContent='00:00'; $('#hiit-round').textContent='Protocolo finalizado.'; toast('HIIT concluído.'); return;
+  }
+  const seconds=hiitPhase==='work'?activeHiit.workSeconds:activeHiit.restSeconds;
+  $('#hiit-phase').textContent=hiitPhase==='work'?'TRABALHO':'RECUPERAÇÃO';
+  $('#hiit-round').textContent='Volta '+hiitRound+' de '+activeHiit.rounds+' · '+safe(activeHiit.name);
+  hiitCountdown.start(seconds);
+}
+function advanceHiit() {
+  if (!activeHiit) return;
+  if (hiitPhase==='work') hiitPhase='rest';
+  else { hiitPhase='work'; hiitRound+=1; }
+  runHiitSegment();
+}
+$('#hiit-stop').addEventListener('click',()=>{hiitCountdown.stop();activeHiit=null;$('#hiit-phase').textContent='ENCERRADO';$('#hiit-round').textContent='Protocolo interrompido.';});
 document.addEventListener('click', async event => {
+  const hiitButton=event.target.closest('[data-run-hiit]');
+  if(hiitButton) { const protocols=await getAll('hiit'); const protocol=protocols.find(item=>item.id===hiitButton.dataset.runHiit); if(protocol)startHiit(protocol); return; }
   const useButton=event.target.closest('[data-use-routine]');
   if(useButton) {
     const routines=await getAll('routines');
