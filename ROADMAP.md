@@ -8,21 +8,21 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 - [x] Escopo inicial registrado.
 - [x] Princípios de arquitetura documentados.
 - [ ] Confirmar identidade visual e nome exibido no app.
-- [ ] Definir ambiente local e pipeline de build/teste.
+- [x] Definir ambiente local e pipeline de build/teste.
 
 **Concluído quando:** estrutura técnica e decisões fundamentais estiverem claras, sem começar funcionalidades no escuro.
 
 ## Etapa 1 — Protótipo funcional local
 
-- [ ] Layout mobile-first e navegação.
-- [ ] Tema escuro e claro.
-- [ ] Biblioteca inicial de exercícios e categorias.
-- [ ] Criar/editar rotinas.
-- [ ] Iniciar e finalizar sessão de treino.
-- [ ] Registrar séries, repetições, carga e peso corporal/assistência quando aplicável.
+- [x] Layout mobile-first e navegação.
+- [x] Tema escuro e claro.
+- [x] Biblioteca inicial de exercícios e categorias.
+- [x] Criar rotinas (edição ainda pendente).
+- [x] Registrar sessão de treino (fluxo de início/finalização cronometrado ainda pendente).
+- [x] Registrar séries, repetições e carga externa (campos específicos de peso corporal/assistência pendentes).
 - [ ] Sugerir valores da sessão anterior sem preencher de forma intrusiva.
 - [ ] Cronômetro de descanso.
-- [ ] Persistência local em IndexedDB.
+- [x] Persistência local em IndexedDB.
 
 **Concluído quando:** o usuário consegue montar uma rotina, executar um treino, fechar/reabrir o app e encontrar os dados intactos.
 
@@ -36,22 +36,22 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 
 ## Etapa 3 — Cardio, HIIT e mobilidade
 
-- [ ] Registro de duração, distância e velocidade.
+- [x] Registro de duração, distância e velocidade.
 - [ ] Cálculos auxiliares apresentados como sugestões editáveis.
-- [ ] Protocolos HIIT configuráveis e temporizador de intervalos.
-- [ ] Biblioteca de mobilidade e alongamento.
+- [x] Cadastro de protocolos HIIT (temporizador de intervalos pendente).
+- [x] Biblioteca inicial de mobilidade e alongamento.
 - [ ] Observações opcionais por sessão.
 
 ## Etapa 4 — Corpo e progresso
 
-- [ ] Altura, peso, medidas em cm e percentual de gordura.
+- [x] Altura, peso, medidas em cm e percentual de gordura.
 - [ ] Histórico de medidas.
 - [ ] Fotos de progresso com armazenamento privado.
 - [ ] Exclusão e recuperação adequadas de mídias.
 
 ## Etapa 5 — Estatísticas
 
-- [ ] Duração e frequência de treinos.
+- [x] Indicadores iniciais de frequência, séries e volume externo.
 - [ ] Volume de carga e repetições.
 - [ ] Evolução por exercício.
 - [ ] Séries por grupo muscular.
@@ -61,8 +61,8 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 
 ## Etapa 6 — Backup e portabilidade
 
-- [ ] Exportação completa versionada, incluindo mídias.
-- [ ] Importação com validação prévia e resumo.
+- [x] Exportação JSON versionada dos dados estruturados (mídias ainda não suportadas).
+- [x] Importação/restauração com validação prévia e confirmação.
 - [ ] Restauração integral e mesclagem com regras explícitas.
 - [ ] CSV para dados tabulares.
 - [ ] Testes de arquivos inválidos, versões antigas, duplicidades e falhas durante importação.
