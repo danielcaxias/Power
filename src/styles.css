@@ -11,3 +11,6 @@
 .set-row input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 5px;border-radius:8px}
 .previous-hint{display:block;margin-top:8px;font-size:10px}
 @media(max-width:620px){.exercise-top{grid-template-columns:minmax(0,1fr) 58px 30px}.set-row{grid-template-columns:18px 58px 62px;gap:4px}.set-row input{font-size:11px}}
+
+/* Garante a separação das telas mesmo se estilos de visualização forem sobrescritos. */
+.view[hidden]{display:none!important}
