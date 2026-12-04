@@ -1,0 +1,158 @@
+import './styles.css';
+import { getAll, put, remove } from './core/db.js';
+import { createBackup, downloadBackup, readBackupFile, restoreBackup } from './core/backup.js';
+import { workoutVolume, averageSpeed, filterByPeriod, muscleVolume } from './domain/metrics.js';
+import { EXERCISES, MOBILITY_STARTER } from './data/exercises.js';
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const uid = () => crypto.randomUUID();
+const localDateTime = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
+const dateInput = () => new Date().toISOString().slice(0,10);
+let toastTimer;
+function toast(message) { const node = $('#toast'); node.textContent = message; node.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('show'), 2800); }
+function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
+function num(value) { return value === '' || value == null ? null : Number(value); }
+function safe(value='') { return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
+function setSaved() { $('#save-status').textContent = 'Salvo neste aparelho'; }
+async function all() { const stores = ['routines','workouts','cardio','mobility','measurements','hiit']; const pairs = await Promise.all(stores.map(async s => [s, await getAll(s)])); return Object.fromEntries(pairs); }
+async function save(store, record) { await put(store, record); setSaved(); await renderAll(); }
+function showView(view) {
+  const map = {mais:'configuracoes'};
+  const target = map[view] || view;
+  $$('.view').forEach(section => section.classList.toggle('active', section.id === 'view-' + target));
+  $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
+  if (view === 'mais') toast('Escolha uma seção no menu Mais.');
+  window.location.hash = target;
+}
+$$('[data-view]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.view === 'mais') { showView('configuracoes'); return; }
+  showView(button.dataset.view);
+}));
+$$('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
+$$('[data-close]').forEach(button => button.addEventListener('click', () => $('#' + button.dataset.close).close()));
+$('#theme-toggle').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(next); $('#theme-select').value = next; localStorage.setItem('power-theme', next);
+});
+function applyTheme(value = localStorage.getItem('power-theme') || 'dark') {
+  const theme = value === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : value;
+  document.documentElement.dataset.theme = theme;
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = theme === 'light' ? '#f5f6f2' : '#111827';
+}
+
+function renderExerciseOptions() {
+  const options = EXERCISES.map(ex => '<option value="' + safe(ex.id) + '">' + safe(ex.name) + ' · ' + safe(ex.muscle) + '</option>').join('');
+  const row = () => '<div class="exercise-entry"><select class="entry-exercise" aria-label="Exercício">' + options + '</select><input class="entry-sets" type="number" min="1" max="20" value="3" aria-label="Séries" title="Séries"><input class="entry-reps" type="number" min="1" max="100" value="10" aria-label="Repetições" title="Repetições"><input class="entry-load" type="number" min="0" max="1000" step="0.5" placeholder="kg" aria-label="Carga em kg"><button type="button" class="remove-entry" aria-label="Remover exercício">×</button></div>';
+  $('#workout-exercises').innerHTML = row();
+  $('#add-set-exercise').addEventListener('click', () => $('#workout-exercises').insertAdjacentHTML('beforeend', row()));
+  $('#workout-exercises').addEventListener('click', event => { if (event.target.matches('.remove-entry')) event.target.closest('.exercise-entry').remove(); });
+}
+$('#workout-form [name="date"]').value = localDateTime();
+$('#cardio-form [name="date"]').value = localDateTime();
+$('#mobility-form [name="date"]').value = localDateTime();
+$('#body-form [name="date"]').value = dateInput();
+renderExerciseOptions();
+
+$('#add-routine-open').addEventListener('click', () => $('#routine-dialog').showModal());
+$('#routine-form').addEventListener('submit', async event => {
+  event.preventDefault(); const data = formData(event.currentTarget);
+  await save('routines', { id:uid(), name:data.name.trim(), description:data.description.trim(), exerciseIds:[], createdAt:new Date().toISOString() });
+  event.currentTarget.reset(); $('#routine-dialog').close(); toast('Rotina criada.');
+});
+$('#workout-form').addEventListener('submit', async event => {
+  event.preventDefault(); const form = event.currentTarget, data = formData(form);
+  const entries = $$('.exercise-entry').map(row => {
+    const ex = EXERCISES.find(item => item.id === row.querySelector('.entry-exercise').value);
+    return { exerciseId:ex.id, name:ex.name, muscle:ex.muscle, sets:Array.from({length:Number(row.querySelector('.entry-sets').value)}, () => ({ reps:Number(row.querySelector('.entry-reps').value), loadKg:num(row.querySelector('.entry-load').value) || 0 })) };
+  });
+  if (!entries.length) { toast('Adicione pelo menos um exercício.'); return; }
+  await save('workouts', { id:uid(), name:data.name.trim(), date:new Date(data.date).toISOString(), notes:data.notes.trim(), exercises:entries, durationMin:null, createdAt:new Date().toISOString() });
+  form.reset(); form.querySelector('[name="date"]').value = localDateTime(); $('#workout-exercises').innerHTML = ''; renderExerciseOptions(); toast('Treino salvo.');
+});
+$('#exercise-search').addEventListener('input', renderExerciseLibrary);
+function renderExerciseLibrary() {
+  const q = ($('#exercise-search').value || '').toLocaleLowerCase('pt-BR');
+  const list = EXERCISES.filter(ex => (ex.name + ' ' + ex.muscle + ' ' + ex.equipment).toLocaleLowerCase('pt-BR').includes(q));
+  $('#exercise-library').innerHTML = list.map(ex => '<article class="exercise-card"><strong>' + safe(ex.name) + '</strong><span>' + safe(ex.muscle) + '</span><small>' + safe(ex.equipment) + '</small></article>').join('') || '<p class="empty-state">Nenhum exercício encontrado.</p>';
+}
+$('#cardio-form').addEventListener('submit', async event => {
+  event.preventDefault(); const form=event.currentTarget,d=formData(form);
+  const durationMin=Number(d.durationMin),distanceKm=num(d.distanceKm),computed=distanceKm ? averageSpeed(distanceKm,durationMin) : null;
+  await save('cardio',{id:uid(),type:d.type,date:new Date(d.date).toISOString(),durationMin,distanceKm,speedKmh:num(d.speedKmh) ?? (computed ? Number(computed.toFixed(2)) : null),notes:d.notes.trim(),createdAt:new Date().toISOString()});
+  form.reset(); form.querySelector('[name="date"]').value=localDateTime(); toast('Cardio registrado.');
+});
+$('#hiit-form').addEventListener('submit', async event => { event.preventDefault(); const d=formData(event.currentTarget); await save('hiit',{id:uid(),name:d.name.trim(),rounds:Number(d.rounds),workSeconds:Number(d.workSeconds),restSeconds:Number(d.restSeconds),createdAt:new Date().toISOString()}); event.currentTarget.reset(); toast('Protocolo salvo.'); });
+$('#mobility-form').addEventListener('submit', async event => { event.preventDefault(); const d=formData(event.currentTarget); await save('mobility',{id:uid(),name:d.name.trim(),date:new Date(d.date).toISOString(),durationMin:Number(d.durationMin),notes:d.notes.trim(),createdAt:new Date().toISOString()}); event.currentTarget.reset(); event.currentTarget.querySelector('[name="date"]').value=localDateTime(); toast('Sessão registrada.'); });
+$('#body-form').addEventListener('submit', async event => {
+  event.preventDefault(); const d=formData(event.currentTarget);
+  const fields=['weightKg','heightCm','bodyFatPct','chestCm','waistCm','hipCm','armCm'];
+  const record=Object.fromEntries(fields.map(key=>[key,num(d[key])]));
+  if (!fields.some(key=>record[key]!==null)) { toast('Preencha pelo menos uma medida.'); return; }
+  await save('measurements',{id:uid(),date:new Date(d.date+'T12:00:00').toISOString(),...record,notes:d.notes.trim(),createdAt:new Date().toISOString()});
+  event.currentTarget.reset(); event.currentTarget.querySelector('[name="date"]').value=dateInput(); toast('Medidas salvas.');
+});
+$('#history-filter').addEventListener('change', renderHistory);
+$('#stats-period').addEventListener('change', renderStats);
+async function renderAll() {
+  const data=await all();
+  renderDashboard(data); renderRoutines(data.routines); renderExerciseLibrary(); renderHiit(data.hiit); renderMobilityLibrary(); renderBody(data.measurements); renderHistory(data); renderStats(data); renderRecent(data);
+}
+function cardStat(value,label) { return '<div class="stat-card"><strong>' + safe(value) + '</strong><span>' + safe(label) + '</span></div>'; }
+function renderDashboard(data) {
+  const workouts=data.workouts, cardio=data.cardio, minutes=workouts.reduce((s,x)=>s+(Number(x.durationMin)||0),0)+cardio.reduce((s,x)=>s+x.durationMin,0);
+  $('#dashboard-stats').innerHTML=cardStat(workouts.length,'treinos registrados')+cardStat(cardio.length,'cardios registrados')+cardStat(Math.round(minutes)+' min','tempo de cardio/treino');
+}
+function renderRoutines(items) {
+  $('#routine-list').classList.toggle('empty-state',!items.length);
+  $('#routine-list').innerHTML=items.length?items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+safe(item.description||'Rotina pessoal')+'</small></div><button class="danger-button" data-delete="routines" data-id="'+safe(item.id)+'">Excluir</button></article>').join(''):'Nenhuma rotina criada ainda.';
+}
+function renderHiit(items) { $('#hiit-list').innerHTML=items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+item.rounds+' voltas · '+item.workSeconds+'s trabalho / '+item.restSeconds+'s descanso</small></div><button class="danger-button" data-delete="hiit" data-id="'+safe(item.id)+'">Excluir</button></article>').join('') || '<p class="empty-state">Nenhum protocolo salvo.</p>'; }
+function renderMobilityLibrary() { $('#mobility-library').innerHTML=MOBILITY_STARTER.map(name=>'<div class="list-row"><strong>'+safe(name)+'</strong><span class="muted small">Sugestão</span></div>').join(''); }
+function renderBody(items) {
+  $('#body-history').classList.toggle('empty-state',!items.length);
+  $('#body-history').innerHTML=[...items].sort((a,b)=>b.date.localeCompare(a.date)).map(item=>'<article class="list-row"><div><strong>'+new Date(item.date).toLocaleDateString('pt-BR')+'</strong><small>'+['weightKg','bodyFatPct','chestCm','waistCm','hipCm','armCm'].filter(k=>item[k]!==null).map(k=>({weightKg:'Peso '+item[k]+' kg',bodyFatPct:'Gordura '+item[k]+'%',chestCm:'Peito '+item[k]+' cm',waistCm:'Cintura '+item[k]+' cm',hipCm:'Quadril '+item[k]+' cm',armCm:'Braço '+item[k]+' cm'}[k])).join(' · ')+'</small></div><button class="danger-button" data-delete="measurements" data-id="'+safe(item.id)+'">Excluir</button></article>').join('') || 'Nenhuma medida registrada.';
+}
+function activityItems(data) {
+  return [...data.workouts.map(x=>({...x,kind:'workout',label:'Treino',title:x.name,detail:(x.exercises||[]).length+' exercícios'})),...data.cardio.map(x=>({...x,kind:'cardio',label:'Cardio',title:x.type,detail:x.durationMin+' min'+(x.distanceKm?' · '+x.distanceKm+' km':'')})),...data.mobility.map(x=>({...x,kind:'mobility',label:'Mobilidade',title:x.name,detail:x.durationMin+' min'}))].sort((a,b)=>b.date.localeCompare(a.date));
+}
+function renderHistory(data) {
+  const allData=data.workouts?data:{workouts:[],cardio:[],mobility:[]}; const filter=$('#history-filter').value;
+  const items=activityItems(allData).filter(x=>filter==='all'||x.kind===filter);
+  $('#history-list').classList.toggle('empty-state',!items.length);
+  $('#history-list').innerHTML=items.map(x=>'<article class="list-row"><div><span class="type-label">'+x.label+'</span><strong>'+safe(x.title)+'</strong><small>'+new Date(x.date).toLocaleString('pt-BR')+' · '+safe(x.detail)+'</small></div><button class="danger-button" data-delete="'+x.kind+'" data-id="'+safe(x.id)+'">Excluir</button></article>').join('')||'Ainda não há atividades.';
+}
+function renderRecent(data) {
+  const items=activityItems(data).slice(0,4);
+  $('#recent-activity').classList.toggle('empty-state',!items.length);
+  $('#recent-activity').innerHTML=items.map(x=>'<div class="list-row"><div><strong>'+safe(x.title)+'</strong><small>'+x.label+' · '+new Date(x.date).toLocaleDateString('pt-BR')+'</small></div><span class="muted">›</span></div>').join('')||'Seus registros aparecerão aqui.';
+}
+function renderStats(data) {
+  const days=$('#stats-period').value; const workouts=filterByPeriod(data.workouts,days),cardio=filterByPeriod(data.cardio,days),mobility=filterByPeriod(data.mobility,days);
+  const volume=workouts.reduce((sum,w)=>sum+workoutVolume(w),0),sets=workouts.reduce((sum,w)=>sum+(w.exercises||[]).reduce((s,e)=>s+e.sets.length,0),0);
+  $('#stats-overview').innerHTML=cardStat(workouts.length,'treinos')+cardStat(sets,'séries')+cardStat(Math.round(volume).toLocaleString('pt-BR')+' kg','volume estimado')+cardStat(cardio.reduce((s,x)=>s+x.durationMin,0)+' min','cardio');
+  const muscles=muscleVolume(workouts), entries=Object.entries(muscles).sort((a,b)=>b[1]-a[1]);
+  $('#muscle-stats').innerHTML=entries.map(([name,value])=>'<div class="bar-row"><span>'+safe(name)+'</span><div class="bar-track"><i style="width:'+Math.max(4,value/Math.max(1,entries[0][1])*100)+'%"></i></div><b>'+value+'</b></div>').join('')||'Registre treinos para visualizar seus dados.';
+  const types={}; cardio.forEach(x=>types[x.type]=(types[x.type]||0)+x.durationMin);
+  $('#cardio-stats').innerHTML=Object.entries(types).map(([name,value])=>'<div class="bar-row"><span>'+safe(name)+'</span><div class="bar-track"><i style="width:'+Math.max(4,value/Math.max(1,...Object.values(types))*100)+'%"></i></div><b>'+value+' min</b></div>').join('')||'Registre cardio para visualizar seus dados.';
+}
+document.addEventListener('click', async event => {
+  const button=event.target.closest('[data-delete]'); if(!button)return;
+  if(!confirm('Excluir este registro?'))return;
+  await remove(button.dataset.delete,button.dataset.id); toast('Registro excluído.');
+});
+$('#export-backup').addEventListener('click', async () => { try { downloadBackup(await createBackup()); $('#backup-feedback').textContent='Backup exportado. Guarde uma cópia fora do aparelho.'; } catch(error) { $('#backup-feedback').textContent=error.message; } });
+$('#import-backup').addEventListener('change', async event => {
+  const file=event.target.files[0]; if(!file)return;
+  try {
+    const backup=await readBackupFile(file);
+    const count=Object.values(backup.data).reduce((sum,items)=>sum+items.length,0);
+    if(!confirm('O arquivo contém '+count+' registros. A restauração substituirá os dados atuais deste aparelho. Exporte um backup atual antes de continuar. Deseja restaurar?'))return;
+    await restoreBackup(backup); $('#backup-feedback').textContent='Restauração concluída. '+count+' registros importados.'; toast('Backup restaurado.'); await renderAll();
+  } catch(error) { $('#backup-feedback').textContent=error.message; toast('Importação não realizada.'); }
+  finally { event.target.value=''; }
+});
+$('#theme-select').addEventListener('change', event=>{localStorage.setItem('power-theme',event.target.value);applyTheme(event.target.value);});
+window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if($$('#view-'+view).length)showView(view);});
+if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA indisponível:',error)));
+applyTheme(); renderAll().catch(error=>{console.error(error);toast('Não foi possível abrir os dados locais.');});
