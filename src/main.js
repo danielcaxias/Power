@@ -37,11 +37,18 @@ function applyTheme(value = localStorage.getItem('power-theme') || 'dark') {
   const meta = $('meta[name="theme-color"]'); if (meta) meta.content = theme === 'light' ? '#f5f6f2' : '#111827';
 }
 
+function exerciseRowHtml(selectedId = EXERCISES[0].id) {
+  const options = EXERCISES.map(ex => '<option value="' + safe(ex.id) + '"' + (ex.id === selectedId ? ' selected' : '') + '>' + safe(ex.name) + ' · ' + safe(ex.muscle) + '</option>').join('');
+  return '<div class="exercise-entry"><select class="entry-exercise" aria-label="Exercício">' + options + '</select><input class="entry-sets" type="number" min="1" max="20" value="3" aria-label="Séries" title="Séries"><input class="entry-reps" type="number" min="1" max="100" value="10" aria-label="Repetições" title="Repetições"><input class="entry-load" type="number" min="0" max="1000" step="0.5" placeholder="kg" aria-label="Carga em kg"><button type="button" class="remove-entry" aria-label="Remover exercício">×</button></div>';
+}
+function appendWorkoutExercise(exerciseId = EXERCISES[0].id) {
+  $('#workout-exercises').insertAdjacentHTML('beforeend', exerciseRowHtml(exerciseId));
+}
 function renderExerciseOptions() {
-  const options = EXERCISES.map(ex => '<option value="' + safe(ex.id) + '">' + safe(ex.name) + ' · ' + safe(ex.muscle) + '</option>').join('');
-  const row = () => '<div class="exercise-entry"><select class="entry-exercise" aria-label="Exercício">' + options + '</select><input class="entry-sets" type="number" min="1" max="20" value="3" aria-label="Séries" title="Séries"><input class="entry-reps" type="number" min="1" max="100" value="10" aria-label="Repetições" title="Repetições"><input class="entry-load" type="number" min="0" max="1000" step="0.5" placeholder="kg" aria-label="Carga em kg"><button type="button" class="remove-entry" aria-label="Remover exercício">×</button></div>';
-  $('#workout-exercises').innerHTML = row();
-  $('#add-set-exercise').addEventListener('click', () => $('#workout-exercises').insertAdjacentHTML('beforeend', row()));
+  $('#workout-exercises').innerHTML = '';
+  appendWorkoutExercise();
+  $('#routine-exercises').innerHTML = EXERCISES.map(ex => '<option value="' + safe(ex.id) + '">' + safe(ex.name) + ' · ' + safe(ex.muscle) + '</option>').join('');
+  $('#add-set-exercise').addEventListener('click', () => appendWorkoutExercise());
   $('#workout-exercises').addEventListener('click', event => { if (event.target.matches('.remove-entry')) event.target.closest('.exercise-entry').remove(); });
 }
 $('#workout-form [name="date"]').value = localDateTime();
@@ -53,7 +60,8 @@ renderExerciseOptions();
 $('#add-routine-open').addEventListener('click', () => $('#routine-dialog').showModal());
 $('#routine-form').addEventListener('submit', async event => {
   event.preventDefault(); const data = formData(event.currentTarget);
-  await save('routines', { id:uid(), name:data.name.trim(), description:data.description.trim(), exerciseIds:[], createdAt:new Date().toISOString() });
+  const exerciseIds = [...$('#routine-exercises').selectedOptions].map(option => option.value);
+  await save('routines', { id:uid(), name:data.name.trim(), description:data.description.trim(), exerciseIds, createdAt:new Date().toISOString() });
   event.currentTarget.reset(); $('#routine-dialog').close(); toast('Rotina criada.');
 });
 $('#workout-form').addEventListener('submit', async event => {
@@ -105,7 +113,7 @@ function renderDashboard(data) {
 }
 function renderRoutines(items) {
   $('#routine-list').classList.toggle('empty-state',!items.length);
-  $('#routine-list').innerHTML=items.length?items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+safe(item.description||'Rotina pessoal')+'</small></div><button class="danger-button" data-delete="routines" data-id="'+safe(item.id)+'">Excluir</button></article>').join(''):'Nenhuma rotina criada ainda.';
+  $('#routine-list').innerHTML=items.length?items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+safe(item.description||'Rotina pessoal')+' · '+(item.exerciseIds||[]).length+' exercícios</small></div><div class="button-row"><button class="secondary-button" data-use-routine="'+safe(item.id)+'">Usar</button><button class="danger-button" data-delete="routines" data-id="'+safe(item.id)+'">Excluir</button></div></article>').join(''):'Nenhuma rotina criada ainda.';
 }
 function renderHiit(items) { $('#hiit-list').innerHTML=items.map(item=>'<article class="list-row"><div><strong>'+safe(item.name)+'</strong><small>'+item.rounds+' voltas · '+item.workSeconds+'s trabalho / '+item.restSeconds+'s descanso</small></div><button class="danger-button" data-delete="hiit" data-id="'+safe(item.id)+'">Excluir</button></article>').join('') || '<p class="empty-state">Nenhum protocolo salvo.</p>'; }
 function renderMobilityLibrary() { $('#mobility-library').innerHTML=MOBILITY_STARTER.map(name=>'<div class="list-row"><strong>'+safe(name)+'</strong><span class="muted small">Sugestão</span></div>').join(''); }
@@ -138,6 +146,20 @@ function renderStats(data) {
   $('#cardio-stats').innerHTML=Object.entries(types).map(([name,value])=>'<div class="bar-row"><span>'+safe(name)+'</span><div class="bar-track"><i style="width:'+Math.max(4,value/Math.max(1,...Object.values(types))*100)+'%"></i></div><b>'+value+' min</b></div>').join('')||'Registre cardio para visualizar seus dados.';
 }
 document.addEventListener('click', async event => {
+  const useButton=event.target.closest('[data-use-routine]');
+  if(useButton) {
+    const routines=await getAll('routines');
+    const routine=routines.find(item=>item.id===useButton.dataset.useRoutine);
+    if(!routine)return;
+    $('#workout-form [name="name"]').value=routine.name;
+    $('#workout-exercises').innerHTML='';
+    (routine.exerciseIds||[]).forEach(id=>{if(EXERCISES.some(ex=>ex.id===id))appendWorkoutExercise(id);});
+    if(!routine.exerciseIds?.length)appendWorkoutExercise();
+    showView('treinos');
+    $('#workout-form').scrollIntoView({behavior:'smooth',block:'start'});
+    toast('Rotina carregada no registro de treino.');
+    return;
+  }
   const button=event.target.closest('[data-delete]'); if(!button)return;
   if(!confirm('Excluir este registro?'))return;
   await remove(button.dataset.delete,button.dataset.id); toast('Registro excluído.');
