@@ -62,7 +62,7 @@ function validateRecord(store, record) {
   }
   if (store === 'measurements') {
     validDate(record.date, 'medidas');
-    for (const [key, min, max] of [['weightKg',1,500],['heightCm',50,260],['bodyFatPct',1,75],['chestCm',1,250],['waistCm',1,250],['hipCm',1,250],['armCm',1,100]]) finiteRange(record[key], min, max, key, true);
+    for (const [key, min, max] of [['weightKg',1,500],['heightCm',50,260],['bodyFatPct',1,75],['chestCm',1,250],['waistCm',1,250],['hipCm',1,250],['shoulderCm',1,250],['armCm',1,100],['forearmCm',1,100],['thighCm',1,150],['calfCm',1,100],['neckCm',1,100]]) finiteRange(record[key], min, max, key, true);
   }
   if (store === 'photos') {
     if (typeof record.dataUrl !== 'string' || !record.dataUrl.startsWith('data:image/')) throw new Error('Imagem inválida no backup.');
