@@ -164,6 +164,22 @@ document.addEventListener('click', async event => {
   if(!confirm('Excluir este registro?'))return;
   await remove(button.dataset.delete,button.dataset.id); toast('Registro excluído.');
 });
+function csvCell(value) { return '"' + String(value ?? '').replace(/"/g, '""') + '"'; }
+$('#export-csv').addEventListener('click', async () => {
+  try {
+    const data=await all();
+    const rows=[['tipo','data','nome','duracao_min','distancia_km','volume_externo_kg','peso_kg','observacoes']];
+    for(const item of data.workouts) rows.push(['treino',item.date,item.name,item.durationMin ?? '', '', workoutVolume(item), '', item.notes]);
+    for(const item of data.cardio) rows.push(['cardio',item.date,item.type,item.durationMin,item.distanceKm ?? '', '', '', item.notes]);
+    for(const item of data.mobility) rows.push(['mobilidade',item.date,item.name,item.durationMin,'','','',item.notes]);
+    for(const item of data.measurements) rows.push(['medidas',item.date,'', '', '', '',item.weightKg ?? '',item.notes]);
+    const csv='\\uFEFF'+rows.map(row=>row.map(csvCell).join(';')).join('\\r\\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a');link.href=url;link.download='power-atividades-'+dateInput()+'.csv';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    $('#backup-feedback').textContent='CSV exportado com '+(rows.length-1)+' registros.';
+  } catch(error) { $('#backup-feedback').textContent=error.message; }
+});
 $('#export-backup').addEventListener('click', async () => { try { downloadBackup(await createBackup()); $('#backup-feedback').textContent='Backup exportado. Guarde uma cópia fora do aparelho.'; } catch(error) { $('#backup-feedback').textContent=error.message; } });
 $('#import-backup').addEventListener('change', async event => {
   const file=event.target.files[0]; if(!file)return;
