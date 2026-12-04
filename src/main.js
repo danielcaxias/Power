@@ -94,11 +94,12 @@ function updateSpeedSuggestion() {
 $('#cardio-form [name="distanceKm"]').addEventListener('input',updateSpeedSuggestion);
 $('#cardio-form [name="durationMin"]').addEventListener('input',updateSpeedSuggestion);
 $('#use-speed-suggestion').addEventListener('click',()=>{const value=$('#use-speed-suggestion').dataset.speed;if(value)$('#cardio-form [name="speedKmh"]').value=value;});
+updateSpeedSuggestion();
 $('#cardio-form').addEventListener('submit', async event => {
   event.preventDefault(); const form=event.currentTarget,d=formData(form);
   const durationMin=Number(d.durationMin),distanceKm=num(d.distanceKm);
   await save('cardio',{id:uid(),type:d.type,date:new Date(d.date).toISOString(),durationMin,distanceKm,speedKmh:num(d.speedKmh),notes:d.notes.trim(),createdAt:new Date().toISOString()});
-  form.reset(); form.querySelector('[name="date"]').value=localDateTime(); toast('Cardio registrado.');
+  form.reset(); form.querySelector('[name="date"]').value=localDateTime(); updateSpeedSuggestion(); toast('Cardio registrado.');
 });
 $('#hiit-form').addEventListener('submit', async event => { event.preventDefault(); const d=formData(event.currentTarget); await save('hiit',{id:uid(),name:d.name.trim(),rounds:Number(d.rounds),workSeconds:Number(d.workSeconds),restSeconds:Number(d.restSeconds),createdAt:new Date().toISOString()}); event.currentTarget.reset(); toast('Protocolo salvo.'); });
 $('#mobility-form').addEventListener('submit', async event => { event.preventDefault(); const d=formData(event.currentTarget); await save('mobility',{id:uid(),name:d.name.trim(),date:new Date(d.date).toISOString(),durationMin:Number(d.durationMin),notes:d.notes.trim(),createdAt:new Date().toISOString()}); event.currentTarget.reset(); event.currentTarget.querySelector('[name="date"]').value=localDateTime(); toast('Sessão registrada.'); });
