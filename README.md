@@ -33,13 +33,13 @@ O Power será desenvolvido como uma aplicação web responsiva e instalável (PW
 
 Já existe uma primeira versão funcional local com:
 - Interface responsiva e navegação por áreas.
-- Cadastro de rotinas e registro de sessões de musculação.
+- Cadastro de rotinas com seleção de exercícios, registro de sessões de musculação e timer de descanso.
 - Biblioteca inicial de exercícios.
 - Registro de cardio, protocolos HIIT e mobilidade.
 - Registro de peso e medidas corporais.
 - Histórico, indicadores básicos e tema claro/escuro.
 - Persistência local em IndexedDB.
-- Exportação e restauração de backup JSON versionado.
+- Exportação e restauração de backup JSON versionado, além de CSV de atividades.
 - PWA inicial e pipeline de testes/build no GitHub Actions.
 
 Ainda não estão implementados: sincronização Firebase, fotos de progresso, temporizador guiado de descanso/HIIT, sugestões automáticas do treino anterior, edição detalhada de séries e gráficos avançados. Consulte o roadmap antes de considerar essas áreas concluídas.
