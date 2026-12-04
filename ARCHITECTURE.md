@@ -9,9 +9,9 @@ A arquitetura deve permitir mudar o provedor de nuvem sem reescrever as regras d
 ## 2. Decisões iniciais
 
 - **Interface:** HTML semântico, CSS e JavaScript em módulos ES.
-- **Build:** Vite, para desenvolvimento local, módulos e geração da versão de produção.
+- **Build:** Vite, já configurado para desenvolvimento local, módulos e geração da versão de produção.
 - **PWA:** Web App Manifest e Service Worker, adicionados depois que o fluxo principal estiver estável.
-- **Persistência local:** IndexedDB. Não usar localStorage para guardar histórico, treinos ou fotos.
+- **Persistência local:** IndexedDB, já implementado para as coleções principais. Não usar localStorage para guardar histórico, treinos ou fotos.
 - **Nuvem:** Firebase Authentication, Cloud Firestore e Cloud Storage.
 - **Gráficos:** biblioteca de gráficos isolada atrás de um módulo de apresentação; a escolha final será feita quando os indicadores estiverem definidos.
 - **Testes:** testes unitários das regras de domínio e testes de integração para persistência, importação e sincronização.
@@ -89,7 +89,7 @@ Direção permitida: UI → Features → Domain e Features → Repositories → 
 
 O Power será local-first: registrar um treino não deve depender de conexão. A gravação local deve ser confirmada antes de informar que a ação foi salva.
 
-A sincronização será uma etapa separada, com estado explícito (pendente, sincronizado ou erro). Não presumir que uma gravação local significa que a nuvem já recebeu os dados.
+A sincronização será uma etapa separada, com estado explícito (pendente, sincronizado ou erro). Atualmente o app grava localmente; Firebase ainda não está conectado. Não presumir que uma gravação local significa que a nuvem já recebeu os dados.
 
 Firestore deve armazenar registros separados por entidade, e não todo o histórico em um único documento. Fotos e outros arquivos binários devem ficar no Cloud Storage; o banco guarda seus metadados e referências.
 
