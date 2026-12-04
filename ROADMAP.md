@@ -20,7 +20,7 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 - [x] Criar rotinas com seleção de exercícios (edição ainda pendente).
 - [x] Registrar sessão de treino (fluxo de início/finalização cronometrado ainda pendente).
 - [x] Registrar séries, repetições e carga externa (campos específicos de peso corporal/assistência pendentes).
-- [ ] Sugerir valores da sessão anterior sem preencher de forma intrusiva.
+- [x] Sugerir valores da sessão anterior, editáveis antes de salvar.
 - [x] Cronômetro de descanso.
 - [x] Persistência local em IndexedDB.
 
