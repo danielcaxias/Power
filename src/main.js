@@ -8,7 +8,7 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const uid = () => crypto.randomUUID();
 const localDateTime = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
-const dateInput = () => new Date().toISOString().slice(0,10);
+const dateInput = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 let toastTimer;
 function toast(message) { const node = $('#toast'); node.textContent = message; node.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('show'), 2800); }
 function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
@@ -61,7 +61,7 @@ $('#workout-form').addEventListener('submit', async event => {
     return { exerciseId:ex.id, name:ex.name, muscle:ex.muscle, sets:Array.from({length:Number(row.querySelector('.entry-sets').value)}, () => ({ reps:Number(row.querySelector('.entry-reps').value), loadKg:num(row.querySelector('.entry-load').value) || 0 })) };
   });
   if (!entries.length) { toast('Adicione pelo menos um exercício.'); return; }
-  await save('workouts', { id:uid(), name:data.name.trim(), date:new Date(data.date).toISOString(), notes:data.notes.trim(), exercises:entries, durationMin:null, createdAt:new Date().toISOString() });
+  await save('workouts', { id:uid(), name:data.name.trim(), date:new Date(data.date).toISOString(), notes:data.notes.trim(), exercises:entries, durationMin:num(data.durationMin), createdAt:new Date().toISOString() });
   form.reset(); form.querySelector('[name="date"]').value = localDateTime(); $('#workout-exercises').innerHTML = ''; $('#add-set-exercise').click(); toast('Treino salvo.');
 });
 $('#exercise-search').addEventListener('input', renderExerciseLibrary);
@@ -87,6 +87,7 @@ $('#body-form').addEventListener('submit', async event => {
   event.currentTarget.reset(); event.currentTarget.querySelector('[name="date"]').value=dateInput(); toast('Medidas salvas.');
 });
 $('#history-filter').addEventListener('change', () => renderAll());
+$('#history-period').addEventListener('change', () => renderAll());
 $('#stats-period').addEventListener('change', () => renderAll());
 async function renderAll() {
   const data=await all();
@@ -94,8 +95,8 @@ async function renderAll() {
 }
 function cardStat(value,label) { return '<div class="stat-card"><strong>' + safe(value) + '</strong><span>' + safe(label) + '</span></div>'; }
 function renderDashboard(data) {
-  const workouts=data.workouts, cardio=data.cardio, minutes=workouts.reduce((s,x)=>s+(Number(x.durationMin)||0),0)+cardio.reduce((s,x)=>s+x.durationMin,0);
-  $('#dashboard-stats').innerHTML=cardStat(workouts.length,'treinos registrados')+cardStat(cardio.length,'cardios registrados')+cardStat(Math.round(cardio.reduce((s,x)=>s+x.durationMin,0))+' min','tempo de cardio');
+  const workouts=data.workouts, cardio=data.cardio;
+  $('#dashboard-stats').innerHTML=cardStat(workouts.length,'treinos registrados')+cardStat(cardio.length,'cardios registrados')+cardStat(Math.round(cardio.reduce((s,x)=>s+x.durationMin,0)+workouts.reduce((s,x)=>s+(Number(x.durationMin)||0),0))+' min','tempo registrado');
 }
 function renderRoutines(items) {
   $('#routine-list').classList.toggle('empty-state',!items.length);
@@ -112,7 +113,8 @@ function activityItems(data) {
 }
 function renderHistory(data) {
   const allData=data.workouts?data:{workouts:[],cardio:[],mobility:[]}; const filter=$('#history-filter').value;
-  const items=activityItems(allData).filter(x=>filter==='all'||x.kind===filter);
+  const period=$('#history-period').value;
+  const items=filterByPeriod(activityItems(allData),period).filter(x=>filter==='all'||x.kind===filter);
   $('#history-list').classList.toggle('empty-state',!items.length);
   $('#history-list').innerHTML=items.map(x=>'<article class="list-row"><div><span class="type-label">'+x.label+'</span><strong>'+safe(x.title)+'</strong><small>'+new Date(x.date).toLocaleString('pt-BR')+' · '+safe(x.detail)+'</small></div><button class="danger-button" data-delete="'+x.kind+'" data-id="'+safe(x.id)+'">Excluir</button></article>').join('')||'Ainda não há atividades.';
 }
