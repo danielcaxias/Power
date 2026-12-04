@@ -141,18 +141,9 @@ function updateSpeedSuggestion() {
   const suggestion=distance>0&&duration>0?averageSpeed(distance,duration):null;
   $('#speed-suggestion').textContent=suggestion?'Velocidade estimada: '+suggestion.toFixed(1)+' km/h (sugestão, não preenchida).':'As sugestões aparecem conforme você informa os outros campos.';
 }
-function unusedCardioSuggestionMarker() {
-  const distance=num($('#cardio-form [name="distanceKm"]').value);
-  const duration=num($('#cardio-form [name="durationMin"]').value);
-  const speed=distance && duration ? averageSpeed(distance,duration) : null;
-  $('#speed-suggestion').textContent=speed ? 'Sugestão calculada: '+speed.toFixed(1)+' km/h.' : 'Informe distância e duração para calcular.';
-  $('#use-speed-suggestion').disabled=!speed;
-  $('#use-speed-suggestion').dataset.speed=speed ? speed.toFixed(1) : '';
-}
 $('#cardio-form [name="distanceKm"]').addEventListener('input',updateSpeedSuggestion);
 $('#cardio-form [name="durationMin"]').addEventListener('input',updateSpeedSuggestion);
 $('#cardio-form [name="speedKmh"]').addEventListener('input',updateSpeedSuggestion);
-$('#use-speed-suggestion').addEventListener('click',()=>{const value=$('#use-speed-suggestion').dataset.speed;if(value)$('#cardio-form [name="speedKmh"]').value=value;});
 updateSpeedSuggestion();
 $('#cardio-form').addEventListener('submit', async event => {
   event.preventDefault(); const form=event.currentTarget,d=formData(form);
