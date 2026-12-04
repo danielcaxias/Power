@@ -127,3 +127,10 @@ dialog::backdrop{background:#030712bb;backdrop-filter:blur(3px)}
   .stat-card{padding:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Biblioteca organizada por grupo muscular */
+.exercise-group{margin:18px 0 24px}
+.exercise-group-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.exercise-group-heading h3{margin:0;font-size:1rem;font-weight:750}
+.exercise-group-heading small{color:var(--muted);font-size:.78rem}
+.exercise-group .exercise-grid{margin:0}
