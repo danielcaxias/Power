@@ -29,8 +29,8 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 ## Etapa 2 — Histórico e experiência de treino
 
 - [ ] Histórico com filtros de 1 mês, 3 meses, 1 ano e todo o período.
-- [ ] Editar e excluir sessões com confirmação apropriada.
-- [ ] Observações por sessão e por exercício.
+- [x] Excluir sessões com confirmação apropriada.\n- [ ] Editar sessões com formulário completo.
+- [x] Observações por sessão.\n- [ ] Observações por exercício.
 - [ ] Estados vazios, erros e recuperação de falhas.
 - [ ] Testes para cálculos e persistência.
 
@@ -64,7 +64,7 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 - [x] Exportação JSON versionada dos dados estruturados (mídias ainda não suportadas).
 - [x] Importação/restauração com validação prévia e confirmação.
 - [ ] Restauração integral e mesclagem com regras explícitas.
-- [ ] CSV para dados tabulares.
+- [x] CSV resumido de atividades.\n- [ ] CSV detalhado por série e medidas.
 - [ ] Testes de arquivos inválidos, versões antigas, duplicidades e falhas durante importação.
 
 ## Etapa 7 — Conta e sincronização
