@@ -35,7 +35,7 @@ Já existe uma primeira versão funcional local com:
 - Interface responsiva e navegação por áreas.
 - Cadastro de rotinas com seleção de exercícios, registro de sessões de musculação e timer de descanso.
 - Biblioteca inicial de exercícios.
-- Registro de cardio, protocolos HIIT e mobilidade.
+- Registro de cardio, protocolos HIIT, sugestão editável de velocidade e mobilidade.
 - Registro de peso e medidas corporais.
 - Histórico, indicadores básicos e tema claro/escuro.
 - Persistência local em IndexedDB.
