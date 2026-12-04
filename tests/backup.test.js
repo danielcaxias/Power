@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateBackup, BACKUP_FORMAT, BACKUP_VERSION } from '../src/core/backup.js';
+import { STORES } from '../src/core/db.js';
+const valid = () => ({format:BACKUP_FORMAT,schemaVersion:BACKUP_VERSION,data:Object.fromEntries(STORES.map(store=>[store,[]]))});
+test('aceita backup válido vazio',()=>assert.equal(validateBackup(valid()),true));
+test('recusa formato desconhecido',()=>assert.throws(()=>validateBackup({format:'other'}),/não é um backup válido/));
+test('recusa versão não suportada sem alterar dados',()=>assert.throws(()=>validateBackup({...valid(),schemaVersion:99}),/não compatível/));
+test('recusa coleção ausente',()=>{const value=valid();delete value.data.workouts;assert.throws(()=>validateBackup(value),/Coleção ausente/);});
+test('recusa IDs duplicados',()=>{const value=valid();value.data.workouts=[{id:'x'},{id:'x'}];assert.throws(()=>validateBackup(value),/ID duplicado/);});
+test('recusa registro sem ID',()=>{const value=valid();value.data.cardio=[{type:'corrida'}];assert.throws(()=>validateBackup(value),/identificador inválido/);});
