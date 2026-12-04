@@ -1,0 +1,11 @@
+{
+  "name": "Power — Treino e evolução",
+  "short_name": "Power",
+  "description": "Acompanhamento pessoal de treinamento, cardio e evolução.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#111827",
+  "icons": [{ "src": "./icons/power.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
