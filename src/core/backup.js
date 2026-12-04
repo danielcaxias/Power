@@ -45,6 +45,7 @@ function validateRecord(store, record) {
       for (const set of exercise.sets) {
         finiteRange(set.reps, 0, 1000, 'Repetições');
         finiteRange(set.loadKg, 0, 1000, 'Carga');
+        finiteRange(set.bodyweightKg, 0, 500, 'Peso corporal', true);
       }
     }
   }
