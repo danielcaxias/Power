@@ -116,7 +116,7 @@
       <button class="nav-item" data-view="mais"><span>•••</span>Mais</button>
     </nav>
   </div>
-  <dialog id="routine-dialog"><form id="routine-form" method="dialog"><div class="dialog-heading"><h2>Nova rotina</h2><button type="button" class="icon-button" data-close="routine-dialog">×</button></div><label>Nome<input name="name" maxlength="80" required placeholder="Ex.: Upper A"></label><label>Descrição<textarea name="description" rows="2" maxlength="300" placeholder="Opcional"></textarea></label><button class="primary-button" type="submit">Criar rotina</button></form></dialog>
+  <dialog id="routine-dialog"><form id="routine-form" method="dialog"><div class="dialog-heading"><h2>Nova rotina</h2><button type="button" class="icon-button" data-close="routine-dialog">×</button></div><label>Nome<input name="name" maxlength="80" required placeholder="Ex.: Upper A"></label><label>Descrição<textarea name="description" rows="2" maxlength="300" placeholder="Opcional"></textarea></label><label>Exercícios da rotina<select id="routine-exercises" name="exerciseIds" multiple size="7" aria-describedby="routine-help"></select><small id="routine-help" class="muted">Selecione os exercícios que farão parte da rotina.</small></label><button class="primary-button" type="submit">Criar rotina</button></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
