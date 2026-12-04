@@ -35,7 +35,7 @@
         <div class="panel"><div class="section-heading"><div><p class="eyebrow">RECENTES</p><h2>Últimas atividades</h2></div><button class="text-button" data-go="historico">Ver histórico</button></div><div id="recent-activity" class="empty-state">Seus registros aparecerão aqui.</div></div>
       </section>
 
-      <section class="view" id="view-treinos">
+      <section class="view" id="view-treinos" hidden>
         <div class="page-heading"><p class="eyebrow">MUSCULAÇÃO</p><h1>Treinos</h1><p class="muted">Organize suas rotinas e registre cada sessão.</p></div>
         <div class="panel"><div class="section-heading"><h2>Minhas rotinas</h2><button class="primary-button" id="add-routine-open">＋ Nova rotina</button></div><div id="routine-list" class="stack-list empty-state">Nenhuma rotina criada ainda.</div></div>
         <div class="panel"><div class="section-heading"><h2>Registrar sessão</h2></div>
@@ -52,7 +52,7 @@
         <div class="panel"><div class="section-heading"><h2>Biblioteca de exercícios</h2><input id="exercise-search" class="search-input" type="search" placeholder="Buscar exercício"></div><div id="exercise-library" class="exercise-grid"></div></div>
       </section>
 
-      <section class="view" id="view-cardio">
+      <section class="view" id="view-cardio" hidden>
         <div class="page-heading"><p class="eyebrow">CONDICIONAMENTO</p><h1>Cardio e HIIT</h1><p class="muted">Registre duração, distância e intensidade no seu ritmo.</p></div>
         <div class="panel"><h2>Nova atividade</h2><form id="cardio-form" class="form-grid">
           <label>Modalidade<select name="type"><option>Corrida</option><option>Caminhada</option><option>Bicicleta</option><option>Esteira</option><option>HIIT</option><option>Outra</option></select></label>
@@ -63,35 +63,35 @@
           <label>Observações<input name="notes" maxlength="500" placeholder="Opcional"></label>
           <button class="primary-button full" type="submit">Salvar cardio</button>
         </form></div>
-        <div class="panel"><h2>Protocolos HIIT</h2><p class="muted">Planeje intervalos para usar durante a sessão. O cronômetro guiado será adicionado na próxima etapa.</p><form id="hiit-form" class="form-grid"><label>Nome<input name="name" maxlength="60" placeholder="Ex.: 1 min corrida / 1 min caminhada" required></label><label>Repetições<input name="rounds" type="number" min="1" max="100" value="10" required></label><label>Trabalho (segundos)<input name="workSeconds" type="number" min="5" max="3600" value="60" required></label><label>Recuperação (segundos)<input name="restSeconds" type="number" min="5" max="3600" value="60" required></label><button class="primary-button full" type="submit">Salvar protocolo</button></form><div id="hiit-list" class="stack-list"></div><div id="hiit-runner" class="hiit-runner hidden"><span id="hiit-phase" class="type-label">PRONTO</span><strong id="hiit-display">00:00</strong><small id="hiit-round" class="muted">Nenhum protocolo em execução</small><div class="button-row"><button id="hiit-stop" class="secondary-button" type="button">Encerrar</button></div></div></div>
+        <div class="panel"><h2>Protocolos HIIT</h2><p class="muted">Planeje intervalos para usar durante a sessão. Use o cronômetro guiado para acompanhar cada intervalo durante a sessão.</p><form id="hiit-form" class="form-grid"><label>Nome<input name="name" maxlength="60" placeholder="Ex.: 1 min corrida / 1 min caminhada" required></label><label>Repetições<input name="rounds" type="number" min="1" max="100" value="10" required></label><label>Trabalho (segundos)<input name="workSeconds" type="number" min="5" max="3600" value="60" required></label><label>Recuperação (segundos)<input name="restSeconds" type="number" min="5" max="3600" value="60" required></label><button class="primary-button full" type="submit">Salvar protocolo</button></form><div id="hiit-list" class="stack-list"></div><div id="hiit-runner" class="hiit-runner hidden"><span id="hiit-phase" class="type-label">PRONTO</span><strong id="hiit-display">00:00</strong><small id="hiit-round" class="muted">Nenhum protocolo em execução</small><div class="button-row"><button id="hiit-stop" class="secondary-button" type="button">Encerrar</button></div></div></div>
       </section>
 
-      <section class="view" id="view-mobilidade">
+      <section class="view" id="view-mobilidade" hidden>
         <div class="page-heading"><p class="eyebrow">MOVIMENTO</p><h1>Mobilidade</h1><p class="muted">Registre sessões de mobilidade e alongamento.</p></div>
         <div class="panel"><h2>Nova sessão</h2><form id="mobility-form" class="form-grid"><label>Tipo<input name="name" maxlength="80" placeholder="Ex.: Mobilidade de quadril" required></label><label>Data<input name="date" type="datetime-local" required></label><label>Duração (min)<input name="durationMin" type="number" min="1" max="600" required></label><label>Observações<input name="notes" maxlength="500" placeholder="Opcional"></label><button class="primary-button full" type="submit">Salvar sessão</button></form></div>
         <div class="panel"><h2>Biblioteca inicial</h2><div id="mobility-library" class="stack-list"></div></div>
       </section>
 
-      <section class="view" id="view-corpo">
+      <section class="view" id="view-corpo" hidden>
         <div class="page-heading"><p class="eyebrow">EVOLUÇÃO CORPORAL</p><h1>Corpo</h1><p class="muted">Acompanhe medidas ao longo do tempo, sem depender de um único número.</p></div>
         <div class="panel"><h2>Registrar medidas</h2><form id="body-form" class="form-grid"><label>Data<input name="date" type="date" required></label><label>Peso (kg)<input name="weightKg" type="number" min="1" max="500" step="0.1" placeholder="Opcional"></label><label>Altura (cm)<input name="heightCm" type="number" min="50" max="260" step="0.1" placeholder="Opcional"></label><label>Gordura corporal (%)<input name="bodyFatPct" type="number" min="1" max="75" step="0.1" placeholder="Opcional"></label><label>Peito (cm)<input name="chestCm" type="number" min="1" max="250" step="0.1"></label><label>Cintura (cm)<input name="waistCm" type="number" min="1" max="250" step="0.1"></label><label>Quadril (cm)<input name="hipCm" type="number" min="1" max="250" step="0.1"></label><label>Braço (cm)<input name="armCm" type="number" min="1" max="100" step="0.1"></label><label class="full">Observações<input name="notes" maxlength="500" placeholder="Condições ou método de medição (opcional)"></label><button class="primary-button full" type="submit">Salvar medidas</button></form></div>
         <div class="panel"><h2>Histórico de medidas</h2><div id="body-history" class="stack-list empty-state">Nenhuma medida registrada.</div></div>
         <p class="notice">Fotos de progresso ainda não estão habilitadas. A estrutura de armazenamento e backup de imagens será implementada junto ao armazenamento privado de arquivos, para evitar fotos perdidas em backups incompletos.</p>
       </section>
 
-      <section class="view" id="view-historico">
+      <section class="view" id="view-historico" hidden>
         <div class="page-heading"><p class="eyebrow">SEU CAMINHO</p><h1>Histórico</h1><p class="muted">Todos os registros em ordem cronológica.</p></div>
         <div class="panel"><div class="section-heading"><h2>Atividades</h2><div class="button-row"><select id="history-filter" class="compact-select"><option value="all">Tudo</option><option value="workout">Treinos</option><option value="cardio">Cardio</option><option value="mobility">Mobilidade</option></select><select id="history-period" class="compact-select"><option value="all">Todo o período</option><option value="30">1 mês</option><option value="90">3 meses</option><option value="365">1 ano</option></select></div></div><div id="history-list" class="stack-list empty-state">Ainda não há atividades.</div></div>
       </section>
 
-      <section class="view" id="view-estatisticas">
+      <section class="view" id="view-estatisticas" hidden>
         <div class="page-heading"><p class="eyebrow">DADOS, NÃO ACHISMOS</p><h1>Estatísticas</h1><p class="muted">Indicadores calculados a partir dos seus registros.</p></div>
         <div class="panel"><div class="section-heading"><h2>Período</h2><select id="stats-period" class="compact-select"><option value="30">30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option><option value="all">Todo o período</option></select></div><div id="stats-overview" class="stats-grid"></div></div>
         <div class="panel"><h2>Séries por grupo muscular</h2><div id="muscle-stats" class="bars empty-state">Registre treinos para visualizar seus dados.</div></div>
         <div class="panel"><h2>Cardio por modalidade</h2><div id="cardio-stats" class="bars empty-state">Registre cardio para visualizar seus dados.</div></div>
       </section>
 
-      <section class="view" id="view-mais">
+      <section class="view" id="view-mais" hidden>
         <div class="page-heading"><p class="eyebrow">OUTRAS ÁREAS</p><h1>Mais</h1><p class="muted">Acesse o restante do Power.</p></div>
         <div class="quick-grid more-grid">
           <button class="quick-card" data-go="mobilidade"><span class="quick-icon">↔</span><strong>Mobilidade</strong><small>Alongamentos e sessões</small></button>
@@ -101,7 +101,7 @@
         </div>
       </section>
 
-      <section class="view" id="view-configuracoes">
+      <section class="view" id="view-configuracoes" hidden>
         <div class="page-heading"><p class="eyebrow">CONTROLE DOS SEUS DADOS</p><h1>Configurações</h1><p class="muted">Backup local e preferências.</p></div>
         <div class="panel"><h2>Backup e portabilidade</h2><p class="muted">Exporte seus dados em JSON ou restaure um backup criado pelo Power. A restauração substitui os dados locais atuais, depois de validar o arquivo.</p><div class="button-row"><button id="export-backup" class="primary-button">Exportar backup JSON</button><label class="secondary-button file-button">Importar backup<input id="import-backup" type="file" accept=".json,application/json"></label><button id="export-csv" class="secondary-button" type="button">Exportar atividades CSV</button></div><p id="backup-feedback" class="small muted" role="status"></p></div>
         <div class="panel"><h2>Preferências</h2><label class="inline-setting">Aparência<select id="theme-select"><option value="dark">Escuro</option><option value="light">Claro</option><option value="system">Sistema</option></select></label><p class="muted small">Os dados ficam armazenados neste navegador. A sincronização entre dispositivos depende da configuração futura do Firebase.</p></div>
