@@ -240,25 +240,30 @@ function renderStats(data) {
   $('#cardio-stats').innerHTML=Object.entries(types).map(([name,value])=>'<div class="bar-row"><span>'+safe(name)+'</span><div class="bar-track"><i style="width:'+Math.max(4,value/Math.max(1,...Object.values(types))*100)+'%"></i></div><b>'+value+' min</b></div>').join('')||'Registre cardio para visualizar seus dados.';
 }
 function startHiit(protocol) {
-  activeHiit=protocol; hiitPhase='work'; hiitRound=1;
+  activeHiit=protocol; hiitPhase=protocol.warmupSeconds?'warmup':'work'; hiitRound=1;
   $('#hiit-runner').classList.remove('hidden');
   $('#hiit-runner').scrollIntoView({behavior:'smooth',block:'center'});
   runHiitSegment();
 }
 function runHiitSegment() {
   if (!activeHiit) return;
-  if (hiitRound > activeHiit.rounds) {
+  if (hiitPhase==='done') {
     activeHiit=null; $('#hiit-phase').textContent='CONCLUÍDO'; $('#hiit-display').textContent='00:00'; $('#hiit-round').textContent='Protocolo finalizado.'; toast('HIIT concluído.'); return;
   }
-  const seconds=hiitPhase==='work'?activeHiit.workSeconds:activeHiit.restSeconds;
-  $('#hiit-phase').textContent=hiitPhase==='work'?'TRABALHO':'RECUPERAÇÃO';
-  $('#hiit-round').textContent='Volta '+hiitRound+' de '+activeHiit.rounds+' · '+safe(activeHiit.name);
+  const labels={warmup:'AQUECIMENTO',work:activeHiit.workLabel||'TRABALHO',rest:activeHiit.restLabel||'RECUPERAÇÃO',cooldown:'DESAQUECIMENTO'};
+  const seconds=hiitPhase==='warmup'?activeHiit.warmupSeconds:hiitPhase==='work'?activeHiit.workSeconds:hiitPhase==='rest'?activeHiit.restSeconds:activeHiit.cooldownSeconds;
+  $('#hiit-phase').textContent=labels[hiitPhase];
+  $('#hiit-round').textContent=(hiitPhase==='warmup'||hiitPhase==='cooldown'?'Fase preparatória/final':'Volta '+hiitRound+' de '+activeHiit.rounds)+' · '+safe(activeHiit.name);
   hiitCountdown.start(seconds);
 }
 function advanceHiit() {
   if (!activeHiit) return;
-  if (hiitPhase==='work') hiitPhase='rest';
-  else { hiitPhase='work'; hiitRound+=1; }
+  if (hiitPhase==='warmup') hiitPhase='work';
+  else if (hiitPhase==='work') hiitPhase='rest';
+  else if (hiitPhase==='rest') {
+    if (hiitRound<activeHiit.rounds) { hiitRound+=1; hiitPhase='work'; }
+    else hiitPhase=activeHiit.cooldownSeconds?'cooldown':'done';
+  } else if (hiitPhase==='cooldown') hiitPhase='done';
   runHiitSegment();
 }
 $('#hiit-stop').addEventListener('click',()=>{hiitCountdown.stop();activeHiit=null;$('#hiit-phase').textContent='ENCERRADO';$('#hiit-round').textContent='Protocolo interrompido.';});
@@ -279,6 +284,8 @@ document.addEventListener('click', async event => {
     toast('Rotina carregada no registro de treino.');
     return;
   }
+  const mobilityButton=event.target.closest('[data-mobility]');
+  if(mobilityButton){$('#mobility-form [name="name"]').value=mobilityButton.dataset.mobility;showView('mobilidade');$('#mobility-form').scrollIntoView({behavior:'smooth',block:'center'});return;}
   const button=event.target.closest('[data-delete]'); if(!button)return;
   if(!confirm('Excluir este registro?'))return;
   await remove(button.dataset.delete,button.dataset.id); toast('Registro excluído.');
