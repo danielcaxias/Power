@@ -22,7 +22,7 @@ function setSaved() { $('#save-status').textContent = 'Salvo neste aparelho'; }
 async function all() { const stores = ['routines','workouts','cardio','mobility','measurements','hiit']; const pairs = await Promise.all(stores.map(async s => [s, await getAll(s)])); return Object.fromEntries(pairs); }
 async function save(store, record) { await put(store, record); setSaved(); await renderAll(); }
 function showView(view) {
-  $$('.view').forEach(section => section.classList.toggle('active', section.id === 'view-' + view));
+  $('.view').forEach(section => { const isActive = section.id === 'view-' + view; section.hidden = !isActive; section.classList.toggle('active', isActive); });
   $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === view));
   window.location.hash = view;
 }
