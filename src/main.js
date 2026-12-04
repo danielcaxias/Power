@@ -57,7 +57,7 @@ function appendWorkoutExercise(exerciseId = EXERCISES[0].id, sets = []) {
   if(!sets.length)suggestPreviousPerformance(row);
 }
 function updateSetCount(row) {
-  const current=[...row.querySelectorAll('.set-row')].map(item=>({reps:Number(item.querySelector('.set-reps').value),loadKg:num(item.querySelector('.set-load').value)??0}));
+  const current=[...row.querySelectorAll('.set-row')].map(item=>({reps:Number(item.querySelector('.set-reps').value),loadKg:num(item.querySelector('.set-load').value)}));
   const count=Math.max(1,Math.min(20,Number(row.querySelector('.entry-sets').value)||1));
   row.querySelector('.entry-sets').value=count;
   row.querySelector('.set-inputs').innerHTML=setRowsHtml(Array.from({length:count},(_,i)=>current[i]||{reps:10,loadKg:''}));
@@ -65,6 +65,7 @@ function updateSetCount(row) {
 async function suggestPreviousPerformance(row) {
   const exerciseId=row.querySelector('.entry-exercise').value;
   const workouts=(await getAll('workouts')).sort((a,b)=>b.date.localeCompare(a.date));
+  if(row.querySelector('.entry-exercise').value!==exerciseId)return;
   for(const workout of workouts) {
     const previous=(workout.exercises||[]).find(item=>item.exerciseId===exerciseId);
     if(previous?.sets?.length) {
