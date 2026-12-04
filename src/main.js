@@ -173,7 +173,7 @@ $('#export-csv').addEventListener('click', async () => {
     for(const item of data.cardio) rows.push(['cardio',item.date,item.type,item.durationMin,item.distanceKm ?? '', '', '', item.notes]);
     for(const item of data.mobility) rows.push(['mobilidade',item.date,item.name,item.durationMin,'','','',item.notes]);
     for(const item of data.measurements) rows.push(['medidas',item.date,'', '', '', '',item.weightKg ?? '',item.notes]);
-    const csv='\\uFEFF'+rows.map(row=>row.map(csvCell).join(';')).join('\\r\\n');
+    const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const link=document.createElement('a');link.href=url;link.download='power-atividades-'+dateInput()+'.csv';link.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
