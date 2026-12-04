@@ -40,7 +40,7 @@ O roadmap é orientativo. Cada etapa só avança quando o critério de conclusã
 
 - [x] Registro de duração, distância e velocidade.
 - [x] Sugestão editável de velocidade média a partir de distância e duração.
-- [x] Cadastro de protocolos HIIT (temporizador de intervalos pendente).
+- [x] Protocolos HIIT configuráveis e temporizador guiado de intervalos.
 - [x] Biblioteca inicial de mobilidade e alongamento.
 - [ ] Observações opcionais por sessão.
 
